@@ -77,3 +77,22 @@ def test_guest_list_does_not_query_per_guest(client, admin_headers):
     assert r.status_code == 200 and len(r.json()) == 15
     device_queries = [s for s in statements if "guest_devices" in s]
     assert len(device_queries) <= 1, device_queries
+
+
+def test_rsvp_confirmation_email_is_sent_after_response_and_failure_is_harmless(client, monkeypatch):
+    import app.api.event_data as event_data
+
+    sent = []
+    monkeypatch.setattr(event_data, "send_email", lambda to, subject, body: sent.append(to))
+    token = "event-a-token-123456789012345678901234"
+    body = {"name": "Ayşe", "email": "ayse@example.com", "status": "attending", "people": 2}
+    r = client.post(f"/api/events/{token}/rsvp", json=body)
+    assert r.status_code == 200, r.text
+    assert sent == ["ayse@example.com"]
+
+    def boom(*args):
+        raise RuntimeError("smtp down")
+
+    monkeypatch.setattr(event_data, "send_email", boom)
+    r = client.post(f"/api/events/{token}/rsvp", json={**body, "email": "b@example.com"})
+    assert r.status_code == 200

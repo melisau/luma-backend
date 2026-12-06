@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Request, UploadFile, status
 from fastapi.responses import Response, JSONResponse
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
@@ -148,12 +148,20 @@ def get_public_music(
     )
 
 
+def _send_rsvp_confirmation(to: str, subject: str, body: str) -> None:
+    try:
+        send_email(to, subject, body)
+    except Exception:
+        import logging; logging.getLogger(__name__).exception("RSVP confirmation email failed")
+
+
 @router.post("/events/{event_token}/rsvp", response_model=RsvpReceipt)
 def public_rsvp(
     event_token: str,
     payload: RsvpSubmit,
     request: Request,
     response: Response,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
     event = get_event_by_token(db, event_token)
@@ -165,11 +173,13 @@ def public_rsvp(
         from app.db.models import Guest
         link_guest = db.query(Guest).filter(Guest.id == guest_id, Guest.event_id == event.id).one_or_none()
     guest, edit_token, dietary_dropped = submit_rsvp(db, event, payload, link_guest)
-    try:
-        url=f"{(get_settings().public_base_url or 'http://localhost:5500').rstrip('/')}/e/{event_token}"
-        send_email(guest.email,f"{event.name} RSVP onayı",f"Yanıtınız alındı: {guest.people} kişi, durum: {guest.status}. Davetiye: {url}")
-    except Exception:
-        import logging; logging.getLogger(__name__).exception("RSVP confirmation email failed")
+    url=f"{(get_settings().public_base_url or 'http://localhost:5500').rstrip('/')}/e/{event_token}"
+    # Sent after the response: a slow SMTP server (15 s timeout) must not hold the guest's
+    # request and a worker thread during an RSVP rush.
+    background_tasks.add_task(
+        _send_rsvp_confirmation, guest.email, f"{event.name} RSVP onayı",
+        f"Yanıtınız alındı: {guest.people} kişi, durum: {guest.status}. Davetiye: {url}",
+    )
     return RsvpReceipt(**GuestPublic.model_validate(guest).model_dump(), edit_token=edit_token,
                        dietary_dropped=dietary_dropped)
 
