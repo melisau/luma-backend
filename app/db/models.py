@@ -228,7 +228,6 @@ class Contact(Base):
 
 class Photo(Base):
     content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    __table_args__ = (UniqueConstraint("event_id", "content_hash", name="uq_event_photo_hash"),)
     __tablename__ = "photos"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
@@ -248,7 +247,12 @@ class Photo(Base):
 
     event: Mapped[Event] = relationship(back_populates="photos")
 
-    __table_args__ = (UniqueConstraint("event_id", "id", name="uq_event_photo"),)
+    # Single tuple: a second __table_args__ assignment used to silently drop uq_event_photo_hash
+    # from the model (migration 0010 still creates it in real databases).
+    __table_args__ = (
+        UniqueConstraint("event_id", "content_hash", name="uq_event_photo_hash"),
+        UniqueConstraint("event_id", "id", name="uq_event_photo"),
+    )
 
 
 class EventActivity(Base):
