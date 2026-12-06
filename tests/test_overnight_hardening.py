@@ -56,3 +56,24 @@ def test_list_events_includes_memberships(client, admin_headers):
     r = client.get("/api/admin/events", headers=admin_headers)
     assert r.status_code == 200
     assert any(e["role"] == "owner" for e in r.json())
+
+
+def test_guest_list_does_not_query_per_guest(client, admin_headers):
+    from sqlalchemy import event as sa_event
+    from app.db import database as db_module
+
+    token = "event-a-token-123456789012345678901234"
+    for i in range(15):
+        r = client.post(f"/api/admin/events/{token}/guests", headers=admin_headers,
+                        json={"name": f"G{i}", "email": f"g{i}@example.com", "status": "pending"})
+        assert r.status_code == 201
+    statements = []
+    listener = lambda *args: statements.append(args[2])
+    sa_event.listen(db_module.engine, "before_cursor_execute", listener)
+    try:
+        r = client.get(f"/api/admin/events/{token}/guests", headers=admin_headers)
+    finally:
+        sa_event.remove(db_module.engine, "before_cursor_execute", listener)
+    assert r.status_code == 200 and len(r.json()) == 15
+    device_queries = [s for s in statements if "guest_devices" in s]
+    assert len(device_queries) <= 1, device_queries
