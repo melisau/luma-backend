@@ -1,0 +1,58 @@
+from sqlalchemy import UniqueConstraint
+
+from app.core.config import get_settings
+from app.db.models import Photo
+
+
+def test_photo_model_keeps_both_unique_constraints():
+    names = {c.name for c in Photo.__table__.constraints if isinstance(c, UniqueConstraint)}
+    assert {"uq_event_photo_hash", "uq_event_photo"} <= names
+
+
+def test_login_reports_expiry(client):
+    r = client.post("/api/admin/login", json={"email": "admin@test.com", "password": "testpassword123"})
+    assert r.status_code == 200
+    assert r.json()["expires_in"] == get_settings().admin_token_minutes * 60
+
+
+def test_refresh_issues_working_token(client, admin_headers):
+    r = client.post("/api/admin/refresh", headers=admin_headers)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["expires_in"] > 0
+    me = client.get("/api/admin/me", headers={"Authorization": f"Bearer {body['access_token']}"})
+    assert me.status_code == 200
+
+
+def test_refresh_requires_valid_session(client):
+    assert client.post("/api/admin/refresh").status_code == 401
+    assert client.post("/api/admin/refresh", headers={"Authorization": "Bearer junk"}).status_code == 401
+
+
+def test_refresh_rejected_after_password_change(client, admin_headers):
+    r = client.post(
+        "/api/admin/change-password",
+        headers=admin_headers,
+        json={"current_password": "testpassword123", "new_password": "newpassword456"},
+    )
+    assert r.status_code == 204
+    assert client.post("/api/admin/refresh", headers=admin_headers).status_code == 401
+
+
+def test_event_limit_per_account(client, admin_headers, monkeypatch):
+    monkeypatch.setattr(get_settings(), "max_events_per_account", 2)
+    # The fixture already owns one event.
+    ok = client.post("/api/admin/events", headers=admin_headers, json={"name": "İkinci"})
+    assert ok.status_code == 201
+    blocked = client.post("/api/admin/events", headers=admin_headers, json={"name": "Üçüncü"})
+    assert blocked.status_code == 409
+    assert "en fazla 2" in blocked.json()["detail"]
+    token = ok.json()["private_token"]
+    assert client.delete(f"/api/admin/events/{token}", headers=admin_headers).status_code == 204
+    assert client.post("/api/admin/events", headers=admin_headers, json={"name": "Üçüncü"}).status_code == 201
+
+
+def test_list_events_includes_memberships(client, admin_headers):
+    r = client.get("/api/admin/events", headers=admin_headers)
+    assert r.status_code == 200
+    assert any(e["role"] == "owner" for e in r.json())

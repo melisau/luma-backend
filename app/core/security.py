@@ -33,7 +33,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 def create_admin_token(subject: str, token_version: int) -> str:
     settings = get_settings()
-    expire = datetime.now(timezone.utc) + timedelta(minutes=30)
+    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.admin_token_minutes)
     payload = {"sub": subject, "ver": token_version, "exp": expire, "scope": "admin"}
     return jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
 
