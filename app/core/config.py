@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     max_photo_dimension: int = 4096
     max_photo_size_mb: int = 15
     max_photos_per_event: int = 3000
+    # Events one account may own (B5). Guards a free account against abuse; raise via env if needed.
+    max_events_per_account: int = 50
+    # Admin session (JWT) lifetime; the panel can renew it with POST /api/admin/refresh.
+    admin_token_minutes: int = 30
     # Photos processed at the same time (CPU work; the server is shared with other projects).
     photo_processing_concurrency: int = 2
     photo_processing_wait_seconds: int = 20

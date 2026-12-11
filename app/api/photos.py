@@ -12,7 +12,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, UploadFile, status
 from fastapi.responses import JSONResponse, Response
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import get_settings
 from app.core.security import create_admin_token, hash_password, verify_password
@@ -345,6 +345,7 @@ def admin_register(payload: AdminRegisterRequest, request: Request, db: Session 
         return JSONResponse(status_code=status.HTTP_202_ACCEPTED, content={"status": "check_email", "detail": REGISTER_CHECK_EMAIL})
     return AdminLoginResponse(
         access_token=create_admin_token(admin.id, admin.token_version),
+        expires_in=get_settings().admin_token_minutes * 60,
         email=admin.email,
         display_name=admin.display_name,
     )
@@ -366,6 +367,22 @@ def admin_login(payload: AdminLoginRequest, request: Request, db: Session = Depe
                             detail="Giriş için önce e-posta adresinizi doğrulayın. Yeni bir doğrulama bağlantısı gönderdik.")
     return AdminLoginResponse(
         access_token=create_admin_token(admin.id, admin.token_version),
+        expires_in=get_settings().admin_token_minutes * 60,
+        email=admin.email,
+        display_name=admin.display_name,
+    )
+
+
+@router.post("/admin/refresh", response_model=AdminLoginResponse)
+def admin_refresh(admin: AdminUser = Depends(get_current_admin)):
+    """Issues a fresh admin token for a still-valid session (B6: no silent 30-minute logout).
+
+    Only a valid, unexpired token with the current token_version can be renewed, so a password
+    change or logout-everywhere (token_version bump) still ends every session.
+    """
+    return AdminLoginResponse(
+        access_token=create_admin_token(admin.id, admin.token_version),
+        expires_in=get_settings().admin_token_minutes * 60,
         email=admin.email,
         display_name=admin.display_name,
     )
@@ -468,7 +485,12 @@ def admin_list_events(
         .filter(Event.admin_id == admin.id)
         .all()
     )
-    memberships = db.query(EventMember).filter(EventMember.admin_id == admin.id).all()
+    memberships = (
+        db.query(EventMember)
+        .options(joinedload(EventMember.event))
+        .filter(EventMember.admin_id == admin.id)
+        .all()
+    )
     result = [event_to_admin(event, "owner") for event in owned]
     result.extend(event_to_admin(member.event, member.role) for member in memberships)
     return sorted(result, key=lambda item: item.created_at, reverse=True)
@@ -510,6 +532,13 @@ def admin_create_event(
     db: Session = Depends(get_db),
     admin: AdminUser = Depends(get_current_admin),
 ):
+    limit = get_settings().max_events_per_account
+    owned_count = db.query(Event.id).filter(Event.admin_id == admin.id).count()
+    if owned_count >= limit:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Bir hesapta en fazla {limit} etkinlik olabilir. Yeni etkinlik için eskilerden birini silin.",
+        )
     event = create_event_admin(db, payload, admin.id)
     return event_to_admin(event)
 
