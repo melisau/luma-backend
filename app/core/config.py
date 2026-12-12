@@ -73,6 +73,8 @@ class Settings(BaseSettings):
     smtp_username: str | None = None
     smtp_password: str | None = None
     smtp_use_tls: bool = True
+    # Brevo free plan: 300 e-mails a day. Crossing 80% and 100% logs an error (reaches Sentry).
+    email_daily_limit: int = 300
     environment: Literal["development", "test", "production"] = "production"
     sentry_dsn: str | None = None
     rate_limit_backend: str = "memory"
