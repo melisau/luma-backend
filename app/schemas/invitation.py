@@ -24,8 +24,10 @@ class InvitationPresentation(BaseModel):
     opening_hand: Literal["gloved", "witch"] = "gloved"
     button_radius: int | None = Field(default=None, ge=0, le=999)
     opening_background_color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    # Colour of the text above the envelope ("Bir davetiniz var.", date, names); None = default gold.
+    opening_text_color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
 
-    @field_validator("opening_background_color", mode="before")
+    @field_validator("opening_background_color", "opening_text_color", mode="before")
     @classmethod
     def empty_opening_background_to_none(cls, value):
         return None if value == "" else value
