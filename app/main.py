@@ -12,6 +12,8 @@ from fastapi import FastAPI, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from fastapi.exception_handlers import http_exception_handler
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -235,6 +237,22 @@ async def privacy_headers_middleware(request: Request, call_next):
     return response
 
 
+@app.exception_handler(StarletteHTTPException)
+async def friendly_not_found_handler(request: Request, exc: StarletteHTTPException):
+    """Visitors who open a missing page get the branded 404 page; the API keeps its JSON errors."""
+    page = frontend_dir / "404.html" if frontend_dir else None
+    if (
+        exc.status_code == 404
+        and request.method in ("GET", "HEAD")
+        and not request.url.path.startswith("/api/")
+        and "text/html" in request.headers.get("accept", "")
+        and page is not None
+        and page.is_file()
+    ):
+        return FileResponse(page, status_code=404, headers={"Cache-Control": "no-cache"})
+    return await http_exception_handler(request, exc)
+
+
 @app.exception_handler(Exception)
 async def generic_exception_handler(request: Request, exc: Exception):
     route = request.scope.get("route")
@@ -286,6 +304,14 @@ def health():
         return JSONResponse(status_code=503, content=payload)
 
     return payload
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon_ico():
+    icon = frontend_dir / "assets" / "icons" / "favicon.ico" if frontend_dir else None
+    if icon is not None and icon.is_file():
+        return FileResponse(icon, media_type="image/x-icon", headers={"Cache-Control": "public, max-age=604800"})
+    return Response(status_code=404)
 
 
 @app.get("/sitemap.xml")
