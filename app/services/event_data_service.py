@@ -4,7 +4,7 @@ import secrets
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.db.models import Contact, Event, Guest, GuestSource, GuestbookMessage, GuestStatus, MessageStatus, utc_now
 from app.schemas.guest import GuestCreateAdmin, GuestUpdateAdmin, RsvpSubmit
@@ -30,7 +30,14 @@ def get_event_or_404(db: Session, event_token: str) -> Event:
 
 
 def list_guests(db: Session, event: Event) -> list[Guest]:
-    return db.query(Guest).filter(Guest.event_id == event.id).order_by(Guest.created_at.desc()).all()
+    # device_count/opened_at read Guest.devices; load them in one query instead of one per guest.
+    return (
+        db.query(Guest)
+        .options(selectinload(Guest.devices))
+        .filter(Guest.event_id == event.id)
+        .order_by(Guest.created_at.desc())
+        .all()
+    )
 
 
 def create_guest_admin(db: Session, event: Event, payload: GuestCreateAdmin) -> Guest:

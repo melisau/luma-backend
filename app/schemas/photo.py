@@ -72,6 +72,8 @@ class AdminRegisterRequest(BaseModel):
 class AdminLoginResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    # Seconds until the token expires; the panel can warn and call /api/admin/refresh before then.
+    expires_in: int | None = None
     email: str
     display_name: str | None = None
 

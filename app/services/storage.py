@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from functools import lru_cache
 from pathlib import Path
 
 from app.core.config import get_settings
@@ -117,12 +118,27 @@ def get_storage() -> StorageBackend:
             ]
         ):
             raise RuntimeError("S3 storage selected but credentials are incomplete.")
-        return S3CompatibleStorage(
-            endpoint=settings.storage_endpoint,
-            bucket=settings.storage_bucket,
-            access_key=settings.storage_access_key_id,
-            secret_key=settings.storage_secret_access_key,
-            region=settings.storage_region,
-            public_endpoint=settings.storage_public_endpoint,
+        return _s3_storage(
+            settings.storage_endpoint,
+            settings.storage_bucket,
+            settings.storage_access_key_id,
+            settings.storage_secret_access_key,
+            settings.storage_region,
+            settings.storage_public_endpoint,
         )
     return LocalPrivateStorage(settings.local_storage_path)
+
+
+# Building the S3 clients costs ~35 ms of CPU; a guest page made ~8 requests that each built
+# them several times, which queued up with many guests at once. boto3 clients are thread-safe,
+# so one shared instance per configuration is enough.
+@lru_cache(maxsize=4)
+def _s3_storage(endpoint, bucket, access_key, secret_key, region, public_endpoint) -> "S3CompatibleStorage":
+    return S3CompatibleStorage(
+        endpoint=endpoint,
+        bucket=bucket,
+        access_key=access_key,
+        secret_key=secret_key,
+        region=region,
+        public_endpoint=public_endpoint,
+    )
