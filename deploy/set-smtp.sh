@@ -1,5 +1,5 @@
 #!/bin/sh
-# Enter the SMTP details for Luma Event on the server and switch it to production.
+# Enter the SMTP details for Liora on the server and switch it to production.
 # The password is typed here (hidden) and only written to /opt/lumaevent/.env.vds.
 # If the app does not come back healthy, the previous settings are restored.
 #
@@ -15,8 +15,8 @@ printf "SMTP sunucusu [smtp-relay.brevo.com]: "; read -r host; host="${host:-smt
 printf "Port [587]: "; read -r port; port="${port:-587}"
 printf "SMTP kullanıcı adı (Brevo'da 'Login'): "; read -r user
 printf "SMTP parolası / anahtarı (ekranda görünmez): "; stty -echo; read -r pass; stty echo; echo
-printf "Gönderen adres [Luma Event <noreply@melisauyar.com>]: "; read -r from
-from="${from:-Luma Event <noreply@melisauyar.com>}"
+printf "Gönderen adres [Liora <noreply@melisauyar.com>]: "; read -r from
+from="${from:-Liora <noreply@melisauyar.com>}"
 
 for value in "$host" "$port" "$user" "$pass" "$from"; do
   case "$value" in *"'"*) echo "Değerlerde tek tırnak (') olamaz." >&2; exit 1;; esac
@@ -56,4 +56,4 @@ until [ "$(docker inspect -f '{{.State.Health.Status}}' lumaevent-api 2>/dev/nul
   fi
   sleep 2
 done
-echo "Tamam: Luma Event üretim modunda ve e-posta ayarlı. Eski ayarların yedeği: $backup"
+echo "Tamam: Liora üretim modunda ve e-posta ayarlı. Eski ayarların yedeği: $backup"

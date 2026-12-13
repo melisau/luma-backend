@@ -99,7 +99,7 @@ def test_delete_account_removes_everything_it_owns(client, admin_headers, monkey
     # The old session and password no longer work; a confirmation email went out.
     assert client.get("/api/admin/me", headers=admin_headers).status_code == 401
     assert client.post("/api/admin/login", json={"email": "admin@test.com", "password": "testpassword123"}).status_code == 401
-    assert sent == [("admin@test.com", "Luma Event hesabınız silindi")]
+    assert sent == [("admin@test.com", "Liora hesabınız silindi")]
 
 
 def test_deleted_email_can_register_again(client, admin_headers):

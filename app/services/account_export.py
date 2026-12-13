@@ -54,7 +54,7 @@ def export_account(db: Session, admin: AdminUser) -> dict:
     memberships = db.query(EventMember).filter(EventMember.admin_id == admin.id).all()
     contacts = db.query(Contact).filter(Contact.admin_id == admin.id).order_by(Contact.created_at).all()
     return {
-        "service": "Luma Event (https://luma.melisauyar.com)",
+        "service": "Liora (https://liora.melisauyar.com)",
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "note": "Hesabınıza ait kişisel veriler (KVKK m.11). Fotoğraf dosyaları her etkinliğin albüm ZIP'inde indirilebilir.",
         "account": _row(admin),

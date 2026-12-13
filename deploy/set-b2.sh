@@ -1,5 +1,5 @@
 #!/bin/sh
-# Enter the Backblaze B2 key for Luma Event's off-server backup.
+# Enter the Backblaze B2 key for Liora's off-server backup.
 # The key is typed here (hidden) and only written to /opt/lumaevent/.env.vds.
 # Then the first backup runs at once and its result is shown.
 #

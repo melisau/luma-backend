@@ -1,5 +1,5 @@
 #!/bin/sh
-# Updates Luma Event on the shared VDS from GitHub and restarts only its own containers.
+# Updates Liora on the shared VDS from GitHub and restarts only its own containers.
 # Usage: /opt/lumaevent/luma-backend/deploy/vds-deploy.sh [branch]   (default: main)
 set -eu
 BRANCH="${1:-main}"
