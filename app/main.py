@@ -198,7 +198,7 @@ async def lifespan(app: FastAPI):
         except asyncio.CancelledError: pass
 
 
-app = FastAPI(title="Luma Planner API", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="Liora Planner API", version="0.2.0", lifespan=lifespan)
 settings = get_settings()
 
 app.add_middleware(

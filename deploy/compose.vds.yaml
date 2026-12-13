@@ -1,4 +1,4 @@
-# Luma Event on the shared VDS (141.11.109.174), behind the shared Caddy
+# Liora on the shared VDS (141.11.109.174), behind the shared Caddy
 # (berkdev-proxy-caddy-1). Nothing here publishes a port; the shared Caddy
 # reaches lumaevent-api and lumaevent-storage over the berkdev-proxy network.
 #

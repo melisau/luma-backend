@@ -20,7 +20,7 @@ FIRST_DELAY="${OFFSITE_FIRST_DELAY_SECONDS:-1800}"
 STATUS="${OFFSITE_STATUS_FILE:-/backups/offsite-status.txt}"
 
 report_failure() {
-  message="Luma Event: sunucu dışı yedek başarısız ($1)"
+  message="Liora: sunucu dışı yedek başarısız ($1)"
   echo "$(date -u) $message" >&2
   [ -n "${SENTRY_DSN:-}" ] || return 0
   # DSN: https://<key>@<host>/<project>

@@ -22,14 +22,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check https://luma.melisauyar.com/health
+      - name: Check https://liora.melisauyar.com/health
         run: |
           # Three tries, 20 s apart, so one dropped request does not page anyone.
           for attempt in 1 2 3; do
-            body=$(curl -fsS --max-time 15 https://luma.melisauyar.com/health) && \
+            body=$(curl -fsS --max-time 15 https://liora.melisauyar.com/health) && \
               echo "$body" | grep -q '"status":"ok"' && { echo "OK: $body"; exit 0; }
             echo "Attempt $attempt failed: ${body:-no response}"
             sleep 20
           done
-          echo "::error::Luma Event /health did not answer OK three times in a row"
+          echo "::error::Liora /health did not answer OK three times in a row"
           exit 1

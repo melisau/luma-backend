@@ -15,8 +15,8 @@ def test_sitemap_and_robots_are_served(monkeypatch):
     sitemap = client.get("/sitemap.xml")
     assert sitemap.status_code == 200
     assert sitemap.headers["content-type"].startswith("application/xml")
-    assert "<loc>https://luma.melisauyar.com/</loc>" in sitemap.text
-    assert "Sitemap: https://luma.melisauyar.com/sitemap.xml" in client.get("/robots.txt").text
+    assert "<loc>https://liora.melisauyar.com/</loc>" in sitemap.text
+    assert "Sitemap: https://liora.melisauyar.com/sitemap.xml" in client.get("/robots.txt").text
 
 
 def test_missing_sitemap_is_404(monkeypatch, tmp_path):

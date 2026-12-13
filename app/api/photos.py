@@ -324,8 +324,8 @@ def admin_register(payload: AdminRegisterRequest, request: Request, db: Session 
         if not private:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Bu e-posta adresi zaten kayıtlı.")
         try:
-            send_email(existing.email, "Luma: bu e-posta ile zaten hesabınız var",
-                       "Biri (muhtemelen siz) bu e-posta adresiyle Luma'da yeni hesap açmayı denedi. "
+            send_email(existing.email, "Liora: bu e-posta ile zaten hesabınız var",
+                       "Biri (muhtemelen siz) bu e-posta adresiyle Liora'da yeni hesap açmayı denedi. "
                        f"Hesabınız zaten var; giriş yapabilirsiniz: {_app_url()}\n"
                        "Şifrenizi hatırlamıyorsanız giriş ekranındaki \"Şifremi unuttum\" bağlantısını kullanın. "
                        "Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz.")
@@ -344,7 +344,7 @@ def admin_register(payload: AdminRegisterRequest, request: Request, db: Session 
     db.commit()
     db.refresh(admin)
     raw=_account_token(db,admin,"verify",24*60)
-    try: send_email(admin.email,"Luma e-posta doğrulama",f"E-posta adresinizi doğrulayın: {_frontend_link('verify',raw)}")
+    try: send_email(admin.email,"Liora e-posta doğrulama",f"E-posta adresinizi doğrulayın: {_frontend_link('verify',raw)}")
     except Exception: logger.exception("Verification email failed")
     if private:
         return JSONResponse(status_code=status.HTTP_202_ACCEPTED, content={"status": "check_email", "detail": REGISTER_CHECK_EMAIL})
@@ -366,7 +366,7 @@ def admin_login(payload: AdminLoginRequest, request: Request, db: Session = Depe
     if get_settings().email_verification_required and admin.email_verified_at is None:
         # Only reached with the right password, so it reveals nothing to a stranger.
         raw = _account_token(db, admin, "verify", 24 * 60)
-        try: send_email(admin.email, "Luma e-posta doğrulama", f"E-posta adresinizi doğrulayın: {_frontend_link('verify', raw)}")
+        try: send_email(admin.email, "Liora e-posta doğrulama", f"E-posta adresinizi doğrulayın: {_frontend_link('verify', raw)}")
         except Exception: logger.exception("Verification email failed")
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
                             detail="Giriş için önce e-posta adresinizi doğrulayın. Yeni bir doğrulama bağlantısı gönderdik.")
@@ -453,8 +453,8 @@ def admin_delete_me(
     try:
         send_email(
             email,
-            "Luma Event hesabınız silindi",
-            "Luma Event hesabınız ve hesabınıza ait etkinlikler, misafir listeleri, fotoğraflar ve mesajlar silindi.\n\n"
+            "Liora hesabınız silindi",
+            "Liora hesabınız ve hesabınıza ait etkinlikler, misafir listeleri, fotoğraflar ve mesajlar silindi.\n\n"
             "Bu işlemi siz yapmadıysanız kvkk@melisauyar.com adresine yazın.",
         )
     except Exception:
@@ -506,7 +506,7 @@ def request_password_reset(payload: EmailRequest, request: Request, db: Session=
     admin=db.query(AdminUser).filter(AdminUser.email==payload.email.strip().lower()).one_or_none()
     if admin:
         raw=_account_token(db,admin,"reset",30)
-        try: send_email(admin.email,"Luma parola sıfırlama",f"Parolanızı 30 dakika içinde sıfırlayın: {_frontend_link('reset',raw)}")
+        try: send_email(admin.email,"Liora parola sıfırlama",f"Parolanızı 30 dakika içinde sıfırlayın: {_frontend_link('reset',raw)}")
         except Exception: logger.exception("Password reset email failed")
     return {"detail":"Hesap varsa parola sıfırlama bağlantısı gönderildi."}
 
@@ -522,7 +522,7 @@ def confirm_password_reset(payload: PasswordResetConfirm, db: Session=Depends(ge
 @router.post("/admin/email-verification/request", status_code=202)
 def request_email_verification(db: Session=Depends(get_db), admin: AdminUser=Depends(get_current_admin)):
     raw=_account_token(db,admin,"verify",24*60)
-    try: send_email(admin.email,"Luma e-posta doğrulama",f"E-posta adresinizi doğrulayın: {_frontend_link('verify',raw)}")
+    try: send_email(admin.email,"Liora e-posta doğrulama",f"E-posta adresinizi doğrulayın: {_frontend_link('verify',raw)}")
     except Exception: logger.exception("Verification email failed")
     return {"detail":"Doğrulama bağlantısı gönderildi."}
 

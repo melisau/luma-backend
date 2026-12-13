@@ -15,7 +15,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "Luma Planner API"
+    app_name: str = "Liora Planner API"
     secret_key: str = "change-me-in-production"
     database_url: str = f"sqlite:///{ROOT / 'planner.db'}"
 
@@ -67,7 +67,7 @@ class Settings(BaseSettings):
 
     public_base_url: str | None = None
     email_backend: str = "console"
-    email_from: str = "Luma <noreply@localhost>"
+    email_from: str = "Liora <noreply@localhost>"
     smtp_host: str | None = None
     smtp_port: int = 587
     smtp_username: str | None = None
@@ -105,7 +105,7 @@ class Settings(BaseSettings):
             raise RuntimeError("Üretim yapılandırması geçersiz: " + "; ".join(errors))
 
     # Version of the terms of use / privacy texts shown at sign-up; stored with each acceptance.
-    terms_version: str = "2026-12-12"
+    terms_version: str = "2026-12-13"
 
     serve_frontend: bool = True
     frontend_path: Path = ROOT.parent / "luma-frontend"
