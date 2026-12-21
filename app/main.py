@@ -19,6 +19,8 @@ from sqlalchemy.orm import Session
 
 from app.api.event_data import router as event_data_router
 from app.api.events import router as events_router
+from app.api.accounts import router as accounts_router
+from app.api.admin_events import router as admin_events_router
 from app.api.photos import router as photos_router
 from app.core.config import get_settings
 from app.core.security import generate_event_token, hash_password, mask_token
@@ -211,6 +213,8 @@ app.add_middleware(
 
 app.include_router(events_router, prefix="/api", dependencies=[Depends(require_event_access)])
 app.include_router(photos_router, prefix="/api", dependencies=[Depends(require_event_access)])
+app.include_router(accounts_router, prefix="/api", dependencies=[Depends(require_event_access)])
+app.include_router(admin_events_router, prefix="/api", dependencies=[Depends(require_event_access)])
 app.include_router(event_data_router, prefix="/api", dependencies=[Depends(require_event_access)])
 
 app.include_router(access_router, prefix="/api")

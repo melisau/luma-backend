@@ -7,8 +7,8 @@ import pytest
 @pytest.fixture()
 def outbox(monkeypatch):
     sent = []
-    import app.api.photos as photos
-    monkeypatch.setattr(photos, "send_email", lambda to, subject, body: sent.append((to, subject, body)))
+    import app.api.accounts as accounts
+    monkeypatch.setattr(accounts, "send_email", lambda to, subject, body: sent.append((to, subject, body)))
     return sent
 
 

@@ -2,7 +2,7 @@ from app.schemas.dates import EventDateModel
 from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import ConfigDict, Field, field_validator
 
 
 class MemoryPolicyModel(EventDateModel):

@@ -14,8 +14,8 @@ def private_signup(client, monkeypatch):
     rate_limit.register_rate_limiter._events.clear()
     rate_limit.login_rate_limiter._events.clear()
     sent = []
-    import app.api.photos as photos
-    monkeypatch.setattr(photos, "send_email", lambda to, subject, body: sent.append((to, subject, body)))
+    import app.api.accounts as accounts
+    monkeypatch.setattr(accounts, "send_email", lambda to, subject, body: sent.append((to, subject, body)))
     yield sent
     get_settings.cache_clear()
 

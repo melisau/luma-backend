@@ -25,9 +25,13 @@ The frontend lives in a separate repository: [luma-frontend](https://github.com/
 backend/
 ├── app/
 │   ├── api/              # FastAPI route modules
-│   │   ├── event_data.py # RSVP, guests, invitation, messages, activity
-│   │   ├── events.py     # Public event info, QR
-│   │   └── photos.py     # Photos, admin auth, event CRUD
+│   │   ├── accounts.py      # Sign-up, sign-in, profile, export, deletion, password and e-mail links
+│   │   ├── admin_events.py  # Owner event list, create, update, delete
+│   │   ├── deps.py          # Shared dependencies: signed-in owner, event lookup, photo responses
+│   │   ├── event_access.py  # Access codes and guest access checks
+│   │   ├── event_data.py    # RSVP, guests, invitation, messages, activity
+│   │   ├── events.py        # Public event info, QR
+│   │   └── photos.py        # Guest uploads, photo files, moderation, album ZIP
 │   ├── core/             # Configuration, security
 │   ├── db/               # SQLAlchemy models, session
 │   ├── schemas/          # Pydantic request/response models

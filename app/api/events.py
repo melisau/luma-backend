@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
-from app.api.photos import get_event_by_token
+from app.api.deps import get_event_by_token
 from app.core.config import get_settings
 from app.db.database import get_db
 from app.schemas.event import EventPublic

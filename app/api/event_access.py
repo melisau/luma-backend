@@ -161,9 +161,9 @@ def unlock(event_token: str,payload: UnlockInput,request: Request,response: Resp
 
 @router.post('/admin/events/{event_token}/access-preview')
 def grant_owner_preview(event_token: str,request: Request,response: Response,db: Session=Depends(get_db)):
-    from app.api.photos import _resolve_admin
+    from app.api.deps import resolve_admin
     from app.services.event_service import get_admin_event_or_404
-    admin=_resolve_admin(request.headers.get('authorization',''),db)
+    admin=resolve_admin(request.headers.get('authorization',''),db)
     event=get_admin_event_or_404(db,event_token,admin.id,write=False)
     expires=str(int(time.time())+TTL)
     response.set_cookie(cookie_name(event),f'{expires}.{signature(event,expires)}',max_age=TTL,httponly=True,secure=request.url.scheme=='https',samesite='lax',path='/api')
