@@ -69,8 +69,8 @@ async def upload_event_photos(
     request: Request,
     event_token: str,
     uploader_name: Annotated[str, Form()],
+    files: Annotated[list[UploadFile], File()],
     caption: Annotated[str, Form()] = "",
-    files: Annotated[list[UploadFile], File()] = ...,
     db: Session = Depends(get_db),
     photos: PhotoService = Depends(get_photo_service),
 ):
