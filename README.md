@@ -89,13 +89,12 @@ docker compose --profile postgres up --build   # PostgreSQL
 
 ## Tests
 
-The test settings are passed as environment variables, the same way CI does it:
-
 ```bash
-ENVIRONMENT=test SECRET_KEY=test-secret-key ADMIN_EMAIL=admin@test.com \
-ADMIN_PASSWORD=testpassword123 SERVE_FRONTEND=false STORAGE_BACKEND=local \
-PYTHONPATH=. pytest -q
+pip install -r requirements-dev.txt
+pytest -q
 ```
+
+The test suite sets its own test settings, so no `.env` file or environment variables are needed.
 
 ## Project structure
 

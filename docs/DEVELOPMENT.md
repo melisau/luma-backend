@@ -206,7 +206,7 @@ Do not claim existing accounts are safe until their actual password and deployme
 
 ```bash
 pip install -r requirements-dev.txt
-PYTHONPATH=. pytest -q
+pytest -q
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`):
