@@ -5,6 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
 
+# Settings default to production, which refuses to start without production services.
+os.environ.setdefault("ENVIRONMENT", "test")
 os.environ.setdefault("SECRET_KEY", "test-secret-key")
 os.environ.setdefault("ADMIN_EMAIL", "admin@test.com")
 os.environ.setdefault("ADMIN_PASSWORD", "testpassword123")

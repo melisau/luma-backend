@@ -270,8 +270,6 @@ def health():
         "status": "ok",
         "frontend": bool(frontend_dir),
     }
-    if frontend_dir:
-        payload["frontend_path"] = str(frontend_dir)
 
     db = db_module.SessionLocal()
     try:
