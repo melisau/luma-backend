@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
 from typing import Literal
 
-from app.api.photos import get_current_admin, get_event_by_token
+from app.api.deps import get_current_admin, get_event_by_token
 from app.services.event_service import get_admin_event_or_404
 from app.db.database import get_db
 from app.db.models import AdminUser
@@ -532,7 +532,7 @@ class SlideshowUpdate(BaseModel):
 
 
 def _slideshow_admin(db: Session, event):
-    from app.api.photos import photo_public
+    from app.api.deps import photo_public
     from app.services import slideshow
     current = slideshow.slides(db, event)
     config = slideshow.settings(event)

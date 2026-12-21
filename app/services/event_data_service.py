@@ -1,7 +1,6 @@
 from sqlalchemy.exc import IntegrityError
 import hashlib
 import secrets
-from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session, selectinload

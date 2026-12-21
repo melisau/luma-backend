@@ -1,0 +1,6 @@
+# Lint for real mistakes (unused imports, undefined names, unused variables).
+# Style rules can be added later, one at a time, with the code they would change.
+target-version = "py312"
+
+[lint]
+select = ["F"]

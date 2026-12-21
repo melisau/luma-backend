@@ -1,6 +1,5 @@
 import io
 
-import pytest
 from PIL import Image
 
 TOKEN = "event-a-token-123456789012345678901234"

@@ -65,7 +65,7 @@ def test_requires_login(client):
 
 
 def test_delete_account_removes_everything_it_owns(client, admin_headers, monkeypatch):
-    from app.api import photos as photos_api
+    from app.api import accounts as accounts_api
 
     other_token, other_headers = _setup_account_with_data(client, admin_headers)
     db = db_module.SessionLocal()
@@ -78,7 +78,7 @@ def test_delete_account_removes_everything_it_owns(client, admin_headers, monkey
     assert _count(Photo) == 1
 
     sent = []
-    monkeypatch.setattr(photos_api, "send_email", lambda to, subject, body: sent.append((to, subject)) or True)
+    monkeypatch.setattr(accounts_api, "send_email", lambda to, subject, body: sent.append((to, subject)) or True)
 
     response = client.request("DELETE", "/api/admin/me", headers=admin_headers, json={"password": "testpassword123"})
     assert response.status_code == 204
