@@ -20,9 +20,31 @@ def test_opening_style_persists(client, admin_headers):
 
 def test_every_opening_theme_persists(client, admin_headers):
     url = f"/api/admin/events/{TOKEN}/invitation"
-    for style in ("arch_doors", "satin_curtain", "postage_stamp", "event_badge"):
+    for style in (
+        "arch_doors",
+        "satin_curtain",
+        "postage_stamp",
+        "event_badge",
+        "birthday_cake",
+        "fireworks",
+        "princess_castle",
+        "race_track",
+        "forest_party",
+        "gold_balloons",
+    ):
         assert client.patch(url, headers=admin_headers, json={"opening_style": style}).status_code == 200
         assert client.get(f"/api/events/{TOKEN}/invitation").json()["opening_style"] == style
+
+
+def test_ready_made_stickers_are_off_until_chosen(client, admin_headers):
+    url = f"/api/admin/events/{TOKEN}/invitation"
+    stored = client.patch(url, headers=admin_headers, json={"presentation": {"look": "orman"}}).json()
+    assert stored["presentation"]["stickers"] == "none"
+    chosen = {"presentation": {"look": "orman", "stickers": "look"}}
+    assert client.patch(url, headers=admin_headers, json=chosen).status_code == 200
+    assert client.get(f"/api/events/{TOKEN}/invitation").json()["presentation"]["stickers"] == "look"
+    wrong = {"presentation": {"stickers": "all"}}
+    assert client.patch(url, headers=admin_headers, json=wrong).status_code == 422
 
 
 def test_envelope_appearance_persists_and_validates(client, admin_headers):

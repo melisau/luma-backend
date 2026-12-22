@@ -25,8 +25,21 @@ Palette = dict[PaletteKey, Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]]
 EventType = Literal[
     "wedding", "engagement", "nikah", "henna", "circumcision", "birthday", "baby_shower", "corporate", "other"
 ]
-# How the invitation opens; the last four are the scrolling themes.
-OpeningStyle = Literal["classic", "envelope", "arch_doors", "satin_curtain", "postage_stamp", "event_badge"]
+# How the invitation opens; all but the first two are the scrolling themes, the last six are for birthdays.
+OpeningStyle = Literal[
+    "classic",
+    "envelope",
+    "arch_doors",
+    "satin_curtain",
+    "postage_stamp",
+    "event_badge",
+    "birthday_cake",
+    "fireworks",
+    "princess_castle",
+    "race_track",
+    "forest_party",
+    "gold_balloons",
+]
 FontPair = Literal["classic", "modern", "script", "clean"]
 
 
@@ -36,6 +49,8 @@ class InvitationPresentation(BaseModel):
     font: FontPair = "classic"
     # Name of the ready-made look last applied in the editor (informational).
     look: str = Field(default="", max_length=40)
+    # Whether the ready-made stickers of that look are shown.
+    stickers: Literal["none", "look"] = "none"
     editor_saved: bool = False
     appearance_confirmed: bool = False
     colors_confirmed: bool = False
