@@ -56,7 +56,9 @@ class Settings(BaseSettings):
     # None = on in production, off elsewhere.
     require_verified_email: bool | None = None
 
-    frontend_origins: str = "http://127.0.0.1:5500,http://localhost:5500,http://127.0.0.1:8000,http://localhost:8000"
+    frontend_origins: str = (
+        "http://127.0.0.1:5500,http://localhost:5500,http://127.0.0.1:8000,http://localhost:8000"
+    )
 
     admin_email: str = "admin@example.com"
     admin_password: SecretStr | None = None
@@ -83,11 +85,21 @@ class Settings(BaseSettings):
         if self.environment != "production":
             return
         errors = []
-        if self.secret_key in {"change-me-in-production", "change-me-use-openssl-rand-hex-32"} or len(self.secret_key) < 32:
+        if (
+            self.secret_key in {"change-me-in-production", "change-me-use-openssl-rand-hex-32"}
+            or len(self.secret_key) < 32
+        ):
             errors.append("SECRET_KEY en az 32 karakter olmalı")
         if not self.database_url.startswith("postgresql"):
             errors.append("DATABASE_URL PostgreSQL olmalı")
-        if self.storage_backend != "s3" or not all((self.storage_endpoint, self.storage_bucket, self.storage_access_key_id, self.storage_secret_access_key)):
+        if self.storage_backend != "s3" or not all(
+            (
+                self.storage_endpoint,
+                self.storage_bucket,
+                self.storage_access_key_id,
+                self.storage_secret_access_key,
+            )
+        ):
             errors.append("özel S3/R2 ayarları eksik")
         if not self.public_base_url or not self.public_base_url.startswith("https://"):
             errors.append("PUBLIC_BASE_URL HTTPS olmalı")
@@ -98,9 +110,13 @@ class Settings(BaseSettings):
         if self.email_backend != "smtp" or not self.smtp_host:
             errors.append("EMAIL_BACKEND=smtp ve SMTP_HOST zorunlu")
         if self.bootstrap_admin_enabled:
-            errors.append("BOOTSTRAP_ADMIN_ENABLED üretimde kapalı olmalı; ilk yönetici app.bootstrap_admin komutuyla oluşturulmalı")
+            errors.append(
+                "BOOTSTRAP_ADMIN_ENABLED üretimde kapalı olmalı; ilk yönetici app.bootstrap_admin komutuyla oluşturulmalı"
+            )
         if self.admin_password is not None:
-            errors.append("ADMIN_PASSWORD üretimde desteklenmiyor; ilk yönetici app.bootstrap_admin komutuyla oluşturulmalı")
+            errors.append(
+                "ADMIN_PASSWORD üretimde desteklenmiyor; ilk yönetici app.bootstrap_admin komutuyla oluşturulmalı"
+            )
         if errors:
             raise RuntimeError("Üretim yapılandırması geçersiz: " + "; ".join(errors))
 

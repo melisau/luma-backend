@@ -57,10 +57,13 @@ class PhotoService:
         if not event:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Etkinlik bulunamadı.")
         if not event.is_active:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Bu etkinlik artık aktif değil.")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, detail="Bu etkinlik artık aktif değil."
+            )
         from app.services.memory_retention import memories_expired
+
         if memories_expired(event):
-            raise HTTPException(status_code=410,detail="Anı saklama süresi doldu.")
+            raise HTTPException(status_code=410, detail="Anı saklama süresi doldu.")
         if not event.uploads_enabled or not self.settings.uploads_enabled:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Fotoğraf yüklemeleri kapalı.")
         return event
@@ -229,7 +232,9 @@ class PhotoService:
             raw = upload.file.read(self.settings.max_photo_size_bytes + 1)
             processed = self._process_image(upload, raw)
             digest = hashlib.sha256(processed.original_bytes).hexdigest()
-            existing = db.query(Photo.id).filter(Photo.event_id == event.id, Photo.content_hash == digest).first()
+            existing = (
+                db.query(Photo.id).filter(Photo.event_id == event.id, Photo.content_hash == digest).first()
+            )
             if digest in seen or existing:
                 continue
             seen.add(digest)
@@ -276,7 +281,9 @@ class PhotoService:
                 except Exception:
                     pass
             if isinstance(error, IntegrityError):
-                raise HTTPException(status_code=409, detail="Aynı fotoğraf eşzamanlı yüklendi. Lütfen yeniden deneyin.") from error
+                raise HTTPException(
+                    status_code=409, detail="Aynı fotoğraf eşzamanlı yüklendi. Lütfen yeniden deneyin."
+                ) from error
             raise
         for photo in saved:
             db.refresh(photo)
@@ -323,6 +330,7 @@ class PhotoService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Fotoğraf bulunamadı.")
         if not event.album_public:
             from app.api.event_access import slideshow_photo_visible
+
             if request is None or not slideshow_photo_visible(request, db, event, photo_id):
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Fotoğraf bulunamadı.")
 
@@ -339,14 +347,24 @@ class PhotoService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Fotoğraf bulunamadı.")
         return photo
 
-    def get_photo_admin(self, db: Session, photo_id: str, admin_id: str | None = None, *, write: bool = True) -> Photo:
+    def get_photo_admin(
+        self, db: Session, photo_id: str, admin_id: str | None = None, *, write: bool = True
+    ) -> Photo:
         query = db.query(Photo).filter(Photo.id == photo_id, Photo.status != PhotoStatus.DELETED.value)
         if admin_id is not None:
-            query = query.join(Event).outerjoin(
-                EventMember,
-                (EventMember.event_id == Event.id) & (EventMember.admin_id == admin_id),
-            ).filter(or_(Event.admin_id == admin_id,
-                         EventMember.role == "editor" if write else EventMember.id.is_not(None)))
+            query = (
+                query.join(Event)
+                .outerjoin(
+                    EventMember,
+                    (EventMember.event_id == Event.id) & (EventMember.admin_id == admin_id),
+                )
+                .filter(
+                    or_(
+                        Event.admin_id == admin_id,
+                        EventMember.role == "editor" if write else EventMember.id.is_not(None),
+                    )
+                )
+            )
         photo = query.one_or_none()
         if not photo:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Fotoğraf bulunamadı.")

@@ -1,4 +1,5 @@
 """Everything an account owner can request about themselves (KVKK m.11), as one JSON document."""
+
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
@@ -11,12 +12,7 @@ _HIDDEN = {"id", "password_hash", "token_version", "private_token", "content_has
 
 
 def _hidden(column: str) -> bool:
-    return (
-        column in _HIDDEN
-        or column.endswith("_id")
-        or column.endswith("_hash")
-        or "storage_key" in column
-    )
+    return column in _HIDDEN or column.endswith("_id") or column.endswith("_hash") or "storage_key" in column
 
 
 def _value(value):

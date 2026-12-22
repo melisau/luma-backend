@@ -61,8 +61,14 @@ class Event(Base):
     palette: Mapped[dict[str, str]] = mapped_column(JSON, default=dict, server_default="{}")
     palette: Mapped[dict[str, str]] = mapped_column(JSON, default=dict, server_default="{}")
     signature_text: Mapped[str] = mapped_column(String(255), default="", server_default="")
-    memory_title: Mapped[str] = mapped_column(String(255), default="Gözünden bizim hikâyemiz.", server_default="Gözünden bizim hikâyemiz.")
-    memory_text: Mapped[str] = mapped_column(Text, default="O gece yakaladığın en güzel anları bizimle paylaş. Her kare, yıllarca saklayacağımız bir hatıraya dönüşsün.", server_default="")
+    memory_title: Mapped[str] = mapped_column(
+        String(255), default="Gözünden bizim hikâyemiz.", server_default="Gözünden bizim hikâyemiz."
+    )
+    memory_text: Mapped[str] = mapped_column(
+        Text,
+        default="O gece yakaladığın en güzel anları bizimle paylaş. Her kare, yıllarca saklayacağımız bir hatıraya dönüşsün.",
+        server_default="",
+    )
     memory_cover_storage_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     language: Mapped[str] = mapped_column(String(8), default="tr", server_default="tr")
     design_theme: Mapped[str] = mapped_column(String(32), default="romantic", server_default="romantic")
@@ -177,6 +183,7 @@ class Guest(Base):
 
 class GuestDevice(Base):
     """A browser that opened a guest's personal invitation link (cookie holds the secret)."""
+
     __tablename__ = "guest_devices"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
@@ -281,8 +288,9 @@ class AccountToken(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     admin: Mapped[AdminUser] = relationship()
 
+
 class RateLimitEvent(Base):
-    __tablename__="rate_limit_events"
-    id: Mapped[str]=mapped_column(String(36),primary_key=True)
-    bucket_key: Mapped[str]=mapped_column(String(255),index=True)
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),index=True,default=utc_now)
+    __tablename__ = "rate_limit_events"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    bucket_key: Mapped[str] = mapped_column(String(255), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True, default=utc_now)

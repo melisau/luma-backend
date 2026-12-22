@@ -30,8 +30,10 @@ def test_counter_resets_on_a_new_utc_day():
 
 def test_console_backend_does_not_count(monkeypatch):
     reset()
+
     class S:
         email_backend = "console"
+
     monkeypatch.setattr(email_service, "get_settings", lambda: S())
     assert email_service.send_email("a@example.com", "x", "y") is True
     assert email_service.sent_today() == 0
@@ -39,14 +41,30 @@ def test_console_backend_does_not_count(monkeypatch):
 
 def test_smtp_send_is_counted(monkeypatch):
     reset()
+
     class S:
-        email_backend = "smtp"; email_from = "Luma <noreply@example.com>"; smtp_host = "smtp.example.com"
-        smtp_port = 587; smtp_use_tls = False; smtp_username = None; smtp_password = None; email_daily_limit = 300
+        email_backend = "smtp"
+        email_from = "Luma <noreply@example.com>"
+        smtp_host = "smtp.example.com"
+        smtp_port = 587
+        smtp_use_tls = False
+        smtp_username = None
+        smtp_password = None
+        email_daily_limit = 300
+
     class FakeSMTP:
-        def __init__(self, *a, **k): pass
-        def __enter__(self): return self
-        def __exit__(self, *a): return False
-        def send_message(self, message): pass
+        def __init__(self, *a, **k):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def send_message(self, message):
+            pass
+
     monkeypatch.setattr(email_service, "get_settings", lambda: S())
     monkeypatch.setattr(email_service.smtplib, "SMTP", FakeSMTP)
     email_service.send_email("a@example.com", "x", "y")

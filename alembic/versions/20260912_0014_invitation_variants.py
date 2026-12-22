@@ -1,4 +1,5 @@
 """Invitation signature, memory cover, language, theme and scheduling."""
+
 from alembic import op
 import sqlalchemy as sa
 

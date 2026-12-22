@@ -50,16 +50,25 @@ from app.core.config import get_settings
 
 router = APIRouter(tags=["event-data"])
 
+
 @router.post("/admin/events/{event_token}/invitation/visual-assets")
-def upload_visual_asset(event_token: str, file: Annotated[UploadFile, File()], db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
+def upload_visual_asset(
+    event_token: str,
+    file: Annotated[UploadFile, File()],
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(get_current_admin),
+):
     from app.services.visual_asset_service import upload_asset
+
     event = get_admin_event_or_404(db, event_token, admin.id)
     return upload_asset(db, event, file)
+
 
 @router.get("/events/{event_token}/visual-assets/{asset_id}")
 def get_visual_asset(event_token: str, asset_id: str, db: Session = Depends(get_db)):
     from app.services.visual_asset_service import asset_key
     from app.services.storage import get_storage
+
     event = get_event_by_token(db, event_token)
     try:
         data = get_storage().get_bytes(asset_key(event, asset_id))
@@ -74,6 +83,7 @@ def get_cover_service() -> InvitationCoverService:
 
 def get_music_service() -> InvitationMusicService:
     return InvitationMusicService()
+
 
 def get_memory_cover_service() -> MemoryCoverService:
     return MemoryCoverService()
@@ -91,7 +101,13 @@ def _music_url(event, token: str, music: InvitationMusicService) -> str | None:
     return music.music_url(event, token)
 
 
-def _invitation_public(event, token: str, covers: InvitationCoverService, music: InvitationMusicService, memory: MemoryCoverService):
+def _invitation_public(
+    event,
+    token: str,
+    covers: InvitationCoverService,
+    music: InvitationMusicService,
+    memory: MemoryCoverService,
+):
     return invitation_to_public(
         event,
         _cover_url(event, token, covers),
@@ -111,8 +127,13 @@ def get_public_invitation(
     event = get_event_by_token(db, event_token)
     return _invitation_public(event, event_token, covers, music, memory)
 
+
 @router.get("/events/{event_token}/memory-cover")
-def get_public_memory_cover(event_token: str, db: Session = Depends(get_db), memory: MemoryCoverService = Depends(get_memory_cover_service)):
+def get_public_memory_cover(
+    event_token: str,
+    db: Session = Depends(get_db),
+    memory: MemoryCoverService = Depends(get_memory_cover_service),
+):
     event = get_event_by_token(db, event_token)
     data, content_type = memory.stream(event)
     return Response(content=data, media_type=content_type, headers={"Cache-Control": "private, no-store"})
@@ -152,7 +173,9 @@ def _send_rsvp_confirmation(to: str, subject: str, body: str) -> None:
     try:
         send_email(to, subject, body)
     except Exception:
-        import logging; logging.getLogger(__name__).exception("RSVP confirmation email failed")
+        import logging
+
+        logging.getLogger(__name__).exception("RSVP confirmation email failed")
 
 
 @router.post("/events/{event_token}/rsvp", response_model=RsvpReceipt)
@@ -171,25 +194,30 @@ def public_rsvp(
     guest_id = getattr(request.state, "luma_guest_id", None)
     if guest_id:
         from app.db.models import Guest
+
         link_guest = db.query(Guest).filter(Guest.id == guest_id, Guest.event_id == event.id).one_or_none()
     guest, edit_token, dietary_dropped = submit_rsvp(db, event, payload, link_guest)
-    url=f"{(get_settings().public_base_url or 'http://localhost:5500').rstrip('/')}/e/{event_token}"
+    url = f"{(get_settings().public_base_url or 'http://localhost:5500').rstrip('/')}/e/{event_token}"
     # Sent after the response: a slow SMTP server (15 s timeout) must not hold the guest's
     # request and a worker thread during an RSVP rush.
     background_tasks.add_task(
-        _send_rsvp_confirmation, guest.email, f"{event.name} RSVP onayı",
+        _send_rsvp_confirmation,
+        guest.email,
+        f"{event.name} RSVP onayı",
         f"Yanıtınız alındı: {guest.people} kişi, durum: {guest.status}. Davetiye: {url}",
     )
-    return RsvpReceipt(**GuestPublic.model_validate(guest).model_dump(), edit_token=edit_token,
-                       dietary_dropped=dietary_dropped)
+    return RsvpReceipt(
+        **GuestPublic.model_validate(guest).model_dump(),
+        edit_token=edit_token,
+        dietary_dropped=dietary_dropped,
+    )
 
 
 @router.get("/events/{event_token}/messages", response_model=list[GuestbookMessagePublic])
 def list_public_messages(event_token: str, db: Session = Depends(get_db)):
     event = get_event_by_token(db, event_token)
     return [
-        GuestbookMessagePublic.model_validate(item)
-        for item in list_messages(db, event, approved_only=True)
+        GuestbookMessagePublic.model_validate(item) for item in list_messages(db, event, approved_only=True)
     ]
 
 
@@ -217,7 +245,9 @@ def admin_list_guests(
     return [GuestPublic.model_validate(item) for item in list_guests(db, event)]
 
 
-@router.post("/admin/events/{event_token}/guests", response_model=GuestPublic, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/admin/events/{event_token}/guests", response_model=GuestPublic, status_code=status.HTTP_201_CREATED
+)
 def admin_create_guest(
     event_token: str,
     payload: GuestCreateAdmin,
@@ -400,14 +430,31 @@ def admin_delete_music(
     record_activity(db, event, "Davetiye müziği kaldırıldı", "sparkle")
     return _invitation_public(event, event_token, covers, music, memory)
 
+
 @router.post("/admin/events/{event_token}/invitation/memory-cover", response_model=InvitationPublic)
-def admin_upload_memory_cover(event_token: str, file: Annotated[UploadFile, File()], db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin), covers: InvitationCoverService = Depends(get_cover_service), music: InvitationMusicService = Depends(get_music_service), memory: MemoryCoverService = Depends(get_memory_cover_service)):
+def admin_upload_memory_cover(
+    event_token: str,
+    file: Annotated[UploadFile, File()],
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(get_current_admin),
+    covers: InvitationCoverService = Depends(get_cover_service),
+    music: InvitationMusicService = Depends(get_music_service),
+    memory: MemoryCoverService = Depends(get_memory_cover_service),
+):
     event = get_admin_event_or_404(db, event_token, admin.id)
     event = memory.upload(db, event, file)
     return _invitation_public(event, event_token, covers, music, memory)
 
+
 @router.delete("/admin/events/{event_token}/invitation/memory-cover", response_model=InvitationPublic)
-def admin_delete_memory_cover(event_token: str, db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin), covers: InvitationCoverService = Depends(get_cover_service), music: InvitationMusicService = Depends(get_music_service), memory: MemoryCoverService = Depends(get_memory_cover_service)):
+def admin_delete_memory_cover(
+    event_token: str,
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(get_current_admin),
+    covers: InvitationCoverService = Depends(get_cover_service),
+    music: InvitationMusicService = Depends(get_music_service),
+    memory: MemoryCoverService = Depends(get_memory_cover_service),
+):
     event = get_admin_event_or_404(db, event_token, admin.id)
     event = memory.remove(db, event)
     return _invitation_public(event, event_token, covers, music, memory)
@@ -441,33 +488,77 @@ def admin_delete_contact(
 
 
 @router.get("/admin/events/{event_token}/guests.csv")
-def export_guests_csv(event_token: str, db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
+def export_guests_csv(
+    event_token: str, db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin)
+):
     import csv
     from io import StringIO
+
     event = get_admin_event_or_404(db, event_token, admin.id, write=False)
     output = StringIO(newline="")
     writer = csv.writer(output)
-    writer.writerow(["Ad Soyad", "E-posta", "Durum", "Kişi Sayısı", "Beslenme", "Beslenme Rızası", "Not", "Yanıt Zamanı", "Grup", "Masa", "Telefon"])
+    writer.writerow(
+        [
+            "Ad Soyad",
+            "E-posta",
+            "Durum",
+            "Kişi Sayısı",
+            "Beslenme",
+            "Beslenme Rızası",
+            "Not",
+            "Yanıt Zamanı",
+            "Grup",
+            "Masa",
+            "Telefon",
+        ]
+    )
+
     def safe(value):
         value = str(value or "")
-        return "'" + value if value.lstrip().startswith(("=", "+", "-", "@")) or value.startswith(("\t", "\r", "\n")) else value
+        return (
+            "'" + value
+            if value.lstrip().startswith(("=", "+", "-", "@")) or value.startswith(("\t", "\r", "\n"))
+            else value
+        )
+
     labels = {"attending": "Katılacak", "declined": "Katılmayacak", "pending": "Bekleniyor"}
     for guest in list_guests(db, event):
-        writer.writerow([safe(guest.name), safe(guest.email), labels[guest.status], guest.people,
-                         safe(guest.dietary_requirements),
-                         guest.dietary_consent_at.isoformat() if guest.dietary_consent_at else "",
-                         safe(guest.notes),
-                         guest.responded_at.isoformat() if guest.responded_at else "",
-                         safe(guest.group_name), safe(guest.table_name), safe(guest.phone)])
-    return Response(content=("\ufeff" + output.getvalue()).encode("utf-8"), media_type="text/csv; charset=utf-8",
-                    headers={"Content-Disposition": 'attachment; filename="luma-guests.csv"', "Cache-Control": "private, no-store"})
+        writer.writerow(
+            [
+                safe(guest.name),
+                safe(guest.email),
+                labels[guest.status],
+                guest.people,
+                safe(guest.dietary_requirements),
+                guest.dietary_consent_at.isoformat() if guest.dietary_consent_at else "",
+                safe(guest.notes),
+                guest.responded_at.isoformat() if guest.responded_at else "",
+                safe(guest.group_name),
+                safe(guest.table_name),
+                safe(guest.phone),
+            ]
+        )
+    return Response(
+        content=("\ufeff" + output.getvalue()).encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="luma-guests.csv"',
+            "Cache-Control": "private, no-store",
+        },
+    )
 
 
 @router.post("/admin/events/{event_token}/guests/{guest_id}/rsvp-link")
-def issue_rsvp_link(event_token: str, guest_id: str, db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
+def issue_rsvp_link(
+    event_token: str,
+    guest_id: str,
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(get_current_admin),
+):
     import hashlib
     import secrets
     from app.db.models import Guest
+
     event = get_admin_event_or_404(db, event_token, admin.id)
     guest = db.query(Guest).filter(Guest.event_id == event.id, Guest.id == guest_id).one_or_none()
     if not guest:
@@ -479,23 +570,41 @@ def issue_rsvp_link(event_token: str, guest_id: str, db: Session = Depends(get_d
 
 
 @router.get("/admin/events/{event_token}/guests/{guest_id}/invite-link")
-def get_invite_link(event_token: str, guest_id: str, db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
+def get_invite_link(
+    event_token: str,
+    guest_id: str,
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(get_current_admin),
+):
     """The guest's personal link (the part after '#'); the same every time until it is reset."""
     from app.db.models import Guest
     from app.services import guest_access
+
     event = get_admin_event_or_404(db, event_token, admin.id)
     guest = db.query(Guest).filter(Guest.event_id == event.id, Guest.id == guest_id).one_or_none()
     if not guest:
         raise HTTPException(status_code=404, detail="Misafir bulunamadı.")
-    return JSONResponse({"fragment": guest_access.invite_fragment(guest), "device_count": guest.device_count,
-                         "device_allowance": guest_access.device_allowance(guest)}, headers={"Cache-Control": "no-store"})
+    return JSONResponse(
+        {
+            "fragment": guest_access.invite_fragment(guest),
+            "device_count": guest.device_count,
+            "device_allowance": guest_access.device_allowance(guest),
+        },
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @router.post("/admin/events/{event_token}/guests/{guest_id}/invite-link/sent", response_model=GuestPublic)
-def mark_invite_sent(event_token: str, guest_id: str, db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
+def mark_invite_sent(
+    event_token: str,
+    guest_id: str,
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(get_current_admin),
+):
     """The owner sent the personal link (WhatsApp / copy); shown as 'Gönderildi' in the guest list."""
     from datetime import datetime, timezone
     from app.db.models import Guest
+
     event = get_admin_event_or_404(db, event_token, admin.id)
     guest = db.query(Guest).filter(Guest.event_id == event.id, Guest.id == guest_id).one_or_none()
     if not guest:
@@ -507,18 +616,30 @@ def mark_invite_sent(event_token: str, guest_id: str, db: Session = Depends(get_
 
 
 @router.post("/admin/events/{event_token}/guests/{guest_id}/invite-link/reset")
-def reset_invite_link(event_token: str, guest_id: str, db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
+def reset_invite_link(
+    event_token: str,
+    guest_id: str,
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(get_current_admin),
+):
     """New link for the guest: the old one stops working and their devices must open the new one."""
     from app.db.models import Guest
     from app.services import guest_access
+
     event = get_admin_event_or_404(db, event_token, admin.id)
     guest = db.query(Guest).filter(Guest.event_id == event.id, Guest.id == guest_id).one_or_none()
     if not guest:
         raise HTTPException(status_code=404, detail="Misafir bulunamadı.")
     guest_access.reset_link(db, guest)
     record_activity(db, event, f"{guest.name} için yeni kişisel bağlantı oluşturuldu", "sparkle")
-    return JSONResponse({"fragment": guest_access.invite_fragment(guest), "device_count": 0,
-                         "device_allowance": guest_access.device_allowance(guest)}, headers={"Cache-Control": "no-store"})
+    return JSONResponse(
+        {
+            "fragment": guest_access.invite_fragment(guest),
+            "device_count": 0,
+            "device_allowance": guest_access.device_allowance(guest),
+        },
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 class SlideshowUpdate(BaseModel):
@@ -534,27 +655,43 @@ class SlideshowUpdate(BaseModel):
 def _slideshow_admin(db: Session, event):
     from app.api.deps import photo_public
     from app.services import slideshow
+
     current = slideshow.slides(db, event)
     config = slideshow.settings(event)
     return {
-        **{key: config[key] for key in ("auto_add", "transition", "seconds", "show_to_guests", "show_captions", "title")},
-        "slides": [photo_public(photo, event.private_token, admin=True).model_dump(mode="json") for photo in current],
-        "available": [photo_public(photo, event.private_token, admin=True).model_dump(mode="json")
-                      for photo in slideshow.available(db, event, current)],
+        **{
+            key: config[key]
+            for key in ("auto_add", "transition", "seconds", "show_to_guests", "show_captions", "title")
+        },
+        "slides": [
+            photo_public(photo, event.private_token, admin=True).model_dump(mode="json") for photo in current
+        ],
+        "available": [
+            photo_public(photo, event.private_token, admin=True).model_dump(mode="json")
+            for photo in slideshow.available(db, event, current)
+        ],
         "player_path": f"/e/{event.private_token}/slayt",
         "album_public": bool(event.album_public),
     }
 
 
 @router.get("/admin/events/{event_token}/slideshow")
-def admin_get_slideshow(event_token: str, db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
+def admin_get_slideshow(
+    event_token: str, db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin)
+):
     event = get_admin_event_or_404(db, event_token, admin.id, write=False)
     return JSONResponse(_slideshow_admin(db, event), headers={"Cache-Control": "no-store"})
 
 
 @router.put("/admin/events/{event_token}/slideshow")
-def admin_save_slideshow(event_token: str, payload: SlideshowUpdate, db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
+def admin_save_slideshow(
+    event_token: str,
+    payload: SlideshowUpdate,
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(get_current_admin),
+):
     from app.services import slideshow
+
     event = get_admin_event_or_404(db, event_token, admin.id)
     slideshow.save(db, event, payload.model_dump(exclude_unset=True))
     return JSONResponse(_slideshow_admin(db, event), headers={"Cache-Control": "no-store"})
@@ -565,67 +702,142 @@ def public_slideshow(event_token: str, request: Request, db: Session = Depends(g
     """The player's data. Guests see it only if the owner allows; the owner's screen always can."""
     from app.api.event_access import _owner_preview_valid
     from app.services import slideshow
+
     event = get_event_by_token(db, event_token)
     config = slideshow.settings(event)
     if not slideshow.guests_can_watch(event) and not _owner_preview_valid(request, event):
         raise HTTPException(status_code=404, detail="Slayt gösterisi kapalı.")
-    items = [{
-        "id": photo.id,
-        "url": f"/api/photos/{photo.id}?access={event.private_token}",
-        "thumbnail_url": f"/api/photos/{photo.id}/thumbnail?access={event.private_token}",
-        "width": photo.width, "height": photo.height,
-        "uploader_name": photo.uploader_name if config["show_captions"] else "",
-        "caption": photo.caption if config["show_captions"] else "",
-    } for photo in slideshow.slides(db, event)]
-    return JSONResponse({"title": config["title"] or event.name, "transition": config["transition"],
-                         "seconds": config["seconds"], "slides": items}, headers={"Cache-Control": "no-store"})
+    items = [
+        {
+            "id": photo.id,
+            "url": f"/api/photos/{photo.id}?access={event.private_token}",
+            "thumbnail_url": f"/api/photos/{photo.id}/thumbnail?access={event.private_token}",
+            "width": photo.width,
+            "height": photo.height,
+            "uploader_name": photo.uploader_name if config["show_captions"] else "",
+            "caption": photo.caption if config["show_captions"] else "",
+        }
+        for photo in slideshow.slides(db, event)
+    ]
+    return JSONResponse(
+        {
+            "title": config["title"] or event.name,
+            "transition": config["transition"],
+            "seconds": config["seconds"],
+            "slides": items,
+        },
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @router.get("/admin/events/{event_token}/members", response_model=list[EventMemberPublic])
-def list_event_members(event_token: str, db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
+def list_event_members(
+    event_token: str, db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin)
+):
     event = get_admin_event_or_404(db, event_token, admin.id, write=False)
-    members = [EventMemberPublic(id=event.admin.id, email=event.admin.email,
-                                display_name=event.admin.display_name, role="owner",
-                                created_at=event.admin.created_at)]
-    members.extend(EventMemberPublic(id=item.id, email=item.admin.email,
-                                     display_name=item.admin.display_name, role=item.role,
-                                     created_at=item.created_at) for item in event.members)
+    members = [
+        EventMemberPublic(
+            id=event.admin.id,
+            email=event.admin.email,
+            display_name=event.admin.display_name,
+            role="owner",
+            created_at=event.admin.created_at,
+        )
+    ]
+    members.extend(
+        EventMemberPublic(
+            id=item.id,
+            email=item.admin.email,
+            display_name=item.admin.display_name,
+            role=item.role,
+            created_at=item.created_at,
+        )
+        for item in event.members
+    )
     return members
 
 
 @router.post("/admin/events/{event_token}/members", response_model=EventMemberPublic, status_code=201)
-def add_event_member(event_token: str, payload: EventMemberCreate, db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
+def add_event_member(
+    event_token: str,
+    payload: EventMemberCreate,
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(get_current_admin),
+):
     from app.db.models import EventMember
+
     event = get_admin_event_or_404(db, event_token, admin.id, owner=True)
     target = db.query(AdminUser).filter(AdminUser.email == str(payload.email).lower()).one_or_none()
     if not target:
         raise HTTPException(status_code=404, detail="Bu e-posta ile kayıtlı bir yönetici hesabı yok.")
     if target.id == event.admin_id:
         raise HTTPException(status_code=409, detail="Etkinlik sahibi zaten ekipte.")
-    member = db.query(EventMember).filter(EventMember.event_id == event.id, EventMember.admin_id == target.id).one_or_none()
+    member = (
+        db.query(EventMember)
+        .filter(EventMember.event_id == event.id, EventMember.admin_id == target.id)
+        .one_or_none()
+    )
     if member:
         raise HTTPException(status_code=409, detail="Bu yönetici zaten ekipte.")
     member = EventMember(event_id=event.id, admin_id=target.id, role=payload.role)
-    db.add(member); db.commit(); db.refresh(member)
-    return EventMemberPublic(id=member.id, email=target.email, display_name=target.display_name,
-                             role=member.role, created_at=member.created_at)
+    db.add(member)
+    db.commit()
+    db.refresh(member)
+    return EventMemberPublic(
+        id=member.id,
+        email=target.email,
+        display_name=target.display_name,
+        role=member.role,
+        created_at=member.created_at,
+    )
 
 
 @router.patch("/admin/events/{event_token}/members/{member_id}", response_model=EventMemberPublic)
-def change_event_member(event_token: str, member_id: str, payload: EventMemberUpdate, db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
+def change_event_member(
+    event_token: str,
+    member_id: str,
+    payload: EventMemberUpdate,
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(get_current_admin),
+):
     from app.db.models import EventMember
+
     event = get_admin_event_or_404(db, event_token, admin.id, owner=True)
-    member = db.query(EventMember).filter(EventMember.id == member_id, EventMember.event_id == event.id).one_or_none()
-    if not member: raise HTTPException(status_code=404, detail="Ekip üyesi bulunamadı.")
-    member.role = payload.role; db.commit(); db.refresh(member)
-    return EventMemberPublic(id=member.id, email=member.admin.email, display_name=member.admin.display_name,
-                             role=member.role, created_at=member.created_at)
+    member = (
+        db.query(EventMember)
+        .filter(EventMember.id == member_id, EventMember.event_id == event.id)
+        .one_or_none()
+    )
+    if not member:
+        raise HTTPException(status_code=404, detail="Ekip üyesi bulunamadı.")
+    member.role = payload.role
+    db.commit()
+    db.refresh(member)
+    return EventMemberPublic(
+        id=member.id,
+        email=member.admin.email,
+        display_name=member.admin.display_name,
+        role=member.role,
+        created_at=member.created_at,
+    )
 
 
 @router.delete("/admin/events/{event_token}/members/{member_id}", status_code=204)
-def remove_event_member(event_token: str, member_id: str, db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
+def remove_event_member(
+    event_token: str,
+    member_id: str,
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(get_current_admin),
+):
     from app.db.models import EventMember
+
     event = get_admin_event_or_404(db, event_token, admin.id, owner=True)
-    member = db.query(EventMember).filter(EventMember.id == member_id, EventMember.event_id == event.id).one_or_none()
-    if not member: raise HTTPException(status_code=404, detail="Ekip üyesi bulunamadı.")
-    db.delete(member); db.commit()
+    member = (
+        db.query(EventMember)
+        .filter(EventMember.id == member_id, EventMember.event_id == event.id)
+        .one_or_none()
+    )
+    if not member:
+        raise HTTPException(status_code=404, detail="Ekip üyesi bulunamadı.")
+    db.delete(member)
+    db.commit()

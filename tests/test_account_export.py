@@ -27,14 +27,31 @@ def test_export_requires_login(client):
 
 
 def test_export_contains_the_accounts_data_and_no_secrets(client, admin_headers):
-    client.post(f"/api/admin/events/{TOKEN}/guests", headers=admin_headers, json={"name": "Zeynep", "email": "zeynep@test.com", "dietary_requirements": "Vejetaryen"})
+    client.post(
+        f"/api/admin/events/{TOKEN}/guests",
+        headers=admin_headers,
+        json={"name": "Zeynep", "email": "zeynep@test.com", "dietary_requirements": "Vejetaryen"},
+    )
     client.post(f"/api/events/{TOKEN}/messages", json={"name": "Zeynep", "message": "Çok güzeldi!"})
-    client.post(f"/api/events/{TOKEN}/photos", data={"uploader_name": "Zeynep"}, files=[("files", ("a.jpg", _jpeg(), "image/jpeg"))])
+    client.post(
+        f"/api/events/{TOKEN}/photos",
+        data={"uploader_name": "Zeynep"},
+        files=[("files", ("a.jpg", _jpeg(), "image/jpeg"))],
+    )
     client.post("/api/admin/contacts", headers=admin_headers, json={"name": "Ayşe", "email": "ayse@test.com"})
-    other = client.post("/api/admin/register", json={"accept_terms": True, "email": "other@test.com", "password": "otherpassword123"})
+    other = client.post(
+        "/api/admin/register",
+        json={"accept_terms": True, "email": "other@test.com", "password": "otherpassword123"},
+    )
     other_headers = {"Authorization": f"Bearer {other.json()['access_token']}"}
-    other_token = client.post("/api/admin/events", headers=other_headers, json={"name": "Ortak etkinlik"}).json()["private_token"]
-    client.post(f"/api/admin/events/{other_token}/members", headers=other_headers, json={"email": "admin@test.com", "role": "editor"})
+    other_token = client.post(
+        "/api/admin/events", headers=other_headers, json={"name": "Ortak etkinlik"}
+    ).json()["private_token"]
+    client.post(
+        f"/api/admin/events/{other_token}/members",
+        headers=other_headers,
+        json={"email": "admin@test.com", "role": "editor"},
+    )
 
     response = client.get("/api/admin/me/export", headers=admin_headers)
     assert response.status_code == 200
@@ -49,7 +66,13 @@ def test_export_contains_the_accounts_data_and_no_secrets(client, admin_headers)
     assert [(g["name"], g["dietary_requirements"]) for g in event["guests"]] == [("Zeynep", "Vejetaryen")]
     assert [m["message"] for m in event["guestbook_messages"]] == ["Çok güzeldi!"]
     assert [p["uploader_name"] for p in event["photos"]] == ["Zeynep"]
-    assert data["team_memberships"] == [{"event_name": "Ortak etkinlik", "role": "editor", "created_at": data["team_memberships"][0]["created_at"]}]
+    assert data["team_memberships"] == [
+        {
+            "event_name": "Ortak etkinlik",
+            "role": "editor",
+            "created_at": data["team_memberships"][0]["created_at"],
+        }
+    ]
 
     keys = set(_all_keys(data))
     assert not {k for k in keys if k.endswith("_hash") or "storage_key" in k or k.endswith("_id")}

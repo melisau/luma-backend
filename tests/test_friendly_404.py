@@ -1,9 +1,11 @@
 """Missing pages show the branded 404 page to browsers; API clients still get JSON."""
+
 from fastapi.testclient import TestClient
 
 
 def client_with(monkeypatch, tmp_path, *, page=True, icon=True):
     import app.main as main
+
     if page:
         (tmp_path / "404.html").write_text("<!doctype html><title>Sayfa bulunamadı</title>", encoding="utf-8")
     if icon:
@@ -14,7 +16,9 @@ def client_with(monkeypatch, tmp_path, *, page=True, icon=True):
 
 
 def test_browser_gets_branded_404(monkeypatch, tmp_path):
-    response = client_with(monkeypatch, tmp_path).get("/yok-boyle-sayfa", headers={"Accept": "text/html,application/xhtml+xml"})
+    response = client_with(monkeypatch, tmp_path).get(
+        "/yok-boyle-sayfa", headers={"Accept": "text/html,application/xhtml+xml"}
+    )
     assert response.status_code == 404
     assert "Sayfa bulunamadı" in response.text
     assert response.headers["content-type"].startswith("text/html")
@@ -27,7 +31,9 @@ def test_api_404_stays_json(monkeypatch, tmp_path):
 
 
 def test_non_html_client_gets_json(monkeypatch, tmp_path):
-    response = client_with(monkeypatch, tmp_path).get("/yok-boyle-sayfa", headers={"Accept": "application/json"})
+    response = client_with(monkeypatch, tmp_path).get(
+        "/yok-boyle-sayfa", headers={"Accept": "application/json"}
+    )
     assert response.status_code == 404
     assert response.json() == {"detail": "Not Found"}
 

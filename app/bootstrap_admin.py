@@ -1,4 +1,5 @@
 """Create the first production administrator with a one-time random password."""
+
 import secrets
 from datetime import datetime, timezone
 import sys
@@ -39,7 +40,13 @@ def main() -> int:
             print("Yönetici hesabı zaten var; mevcut hesaplara dokunulmadı.", file=sys.stderr)
             return 1
         # The operator typed this address on the server, so it counts as verified.
-        db.add(AdminUser(email=email, password_hash=hash_password(password), email_verified_at=datetime.now(timezone.utc)))
+        db.add(
+            AdminUser(
+                email=email,
+                password_hash=hash_password(password),
+                email_verified_at=datetime.now(timezone.utc),
+            )
+        )
         db.commit()
     except IntegrityError:
         db.rollback()

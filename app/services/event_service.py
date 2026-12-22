@@ -14,17 +14,13 @@ def slugify_name(name: str) -> str:
     normalized = unicodedata.normalize("NFD", name)
     stripped = "".join(char for char in normalized if unicodedata.category(char) != "Mn")
     slug = re.sub(r"[^a-z0-9]+", "-", stripped.lower()).strip("-")
-    return (slug[:64] or "etkinlik")
+    return slug[:64] or "etkinlik"
 
 
 def unique_slug(db: Session, base_slug: str, admin_id: str) -> str:
     slug = base_slug
     counter = 2
-    while (
-        db.query(Event)
-        .filter(Event.slug == slug, Event.admin_id == admin_id)
-        .first()
-    ):
+    while db.query(Event).filter(Event.slug == slug, Event.admin_id == admin_id).first():
         suffix = f"-{counter}"
         slug = f"{base_slug[: max(1, 64 - len(suffix))]}{suffix}"
         counter += 1
@@ -39,18 +35,16 @@ def get_admin_event_or_404(
     write: bool = True,
     owner: bool = False,
 ) -> Event:
-    event = (
-        db.query(Event)
-        .filter(Event.private_token == event_token)
-        .one_or_none()
-    )
+    event = db.query(Event).filter(Event.private_token == event_token).one_or_none()
     if not event:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Etkinlik bulunamadı.")
     if event.admin_id == admin_id:
         return event
-    member = db.query(EventMember).filter(
-        EventMember.event_id == event.id, EventMember.admin_id == admin_id
-    ).one_or_none()
+    member = (
+        db.query(EventMember)
+        .filter(EventMember.event_id == event.id, EventMember.admin_id == admin_id)
+        .one_or_none()
+    )
     allowed = member and not owner and (not write or member.role == "editor")
     if not allowed:
         # Avoid revealing event existence to unrelated accounts.
@@ -87,9 +81,11 @@ def event_to_admin(event: Event, role: str = "owner"):
 def event_role(db: Session, event: Event, admin_id: str) -> str | None:
     if event.admin_id == admin_id:
         return "owner"
-    member = db.query(EventMember).filter(
-        EventMember.event_id == event.id, EventMember.admin_id == admin_id
-    ).one_or_none()
+    member = (
+        db.query(EventMember)
+        .filter(EventMember.event_id == event.id, EventMember.admin_id == admin_id)
+        .one_or_none()
+    )
     return member.role if member else None
 
 
@@ -127,10 +123,13 @@ def update_event_admin(db: Session, event: Event, payload: EventUpdateAdmin) -> 
     confirmation = data.pop("confirm_memory_deletion", False)
     if "memory_delete_at" in data:
         from datetime import datetime, timedelta, timezone
+
         deadline = data["memory_delete_at"]
         if deadline is not None:
             if not confirmation:
-                raise HTTPException(status_code=422, detail="Fotoğraf ve mesajların kalıcı silinmesini onaylayın.")
+                raise HTTPException(
+                    status_code=422, detail="Fotoğraf ve mesajların kalıcı silinmesini onaylayın."
+                )
             if deadline < datetime.now(timezone.utc) + timedelta(hours=24):
                 raise HTTPException(status_code=422, detail="Silme tarihi en az 24 saat sonrası olmalı.")
         event.memory_purged_at = None
@@ -142,6 +141,7 @@ def update_event_admin(db: Session, event: Event, payload: EventUpdateAdmin) -> 
     code = data.pop("access_code", None)
     if code is not None:
         from app.core.security import hash_password
+
         event.access_code_hash = hash_password(code) if code else None
     if data.get("album_public", True) is None:
         data.pop("album_public")
@@ -159,7 +159,10 @@ def update_event_admin(db: Session, event: Event, payload: EventUpdateAdmin) -> 
     for key, value in data.items():
         if key == "name" and value is not None:
             event.name = value.strip()
-        elif key in {"venue", "city", "tagline", "story_title", "story_text", "guest_note"} and value is not None:
+        elif (
+            key in {"venue", "city", "tagline", "story_title", "story_text", "guest_note"}
+            and value is not None
+        ):
             setattr(event, key, value.strip())
         else:
             setattr(event, key, value)
@@ -172,7 +175,7 @@ def delete_event_admin(db: Session, event: Event) -> None:
     from app.services.storage import get_storage
 
     storage = get_storage()
-    for asset_id in (event.visual_assets or []):
+    for asset_id in event.visual_assets or []:
         try:
             storage.delete(f"events/{event.id}/visual-assets/{asset_id}.webp")
         except Exception:

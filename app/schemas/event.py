@@ -10,8 +10,9 @@ class MemoryPolicyModel(EventDateModel):
 
     @field_validator("memory_delete_at")
     @classmethod
-    def memory_date_utc(cls,value):
-        if value is None:return None
+    def memory_date_utc(cls, value):
+        if value is None:
+            return None
         return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
 
@@ -67,7 +68,8 @@ class EventUpdateAdmin(MemoryPolicyModel):
     @field_validator("publish_at", "rsvp_reminder_at")
     @classmethod
     def publish_date_utc(cls, value):
-        if value is None: return None
+        if value is None:
+            return None
         return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
     @field_validator("access_code")

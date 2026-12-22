@@ -5,6 +5,7 @@ after the owner approves it. The owner curates the order: `photo_ids` is the ord
 approved photos they did not keep are remembered in `removed_ids`. With `auto_add` on, photos
 approved later join at the end, so the screen at the venue keeps up during the event.
 """
+
 from __future__ import annotations
 
 from typing import Any

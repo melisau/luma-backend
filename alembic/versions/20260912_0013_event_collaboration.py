@@ -1,4 +1,5 @@
 """Event collaborators and guest seating."""
+
 from alembic import op
 import sqlalchemy as sa
 

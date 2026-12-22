@@ -5,10 +5,26 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
-PaletteKey = Literal["background", "text", "heading", "hero_text", "details_background", "memory_background", "memory_text", "badge_background", "badge_text", "button_background", "button_text", "countdown_background", "countdown_text"]
+PaletteKey = Literal[
+    "background",
+    "text",
+    "heading",
+    "hero_text",
+    "details_background",
+    "memory_background",
+    "memory_text",
+    "badge_background",
+    "badge_text",
+    "button_background",
+    "button_text",
+    "countdown_background",
+    "countdown_text",
+]
 Palette = dict[PaletteKey, Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]]
 
-EventType = Literal["wedding", "engagement", "nikah", "henna", "circumcision", "birthday", "baby_shower", "corporate", "other"]
+EventType = Literal[
+    "wedding", "engagement", "nikah", "henna", "circumcision", "birthday", "baby_shower", "corporate", "other"
+]
 FontPair = Literal["classic", "modern", "script", "clean"]
 
 
@@ -43,17 +59,65 @@ class InvitationPresentation(BaseModel):
     transition_target: Literal["all", "hero", "story", "details", "memories", "exhibition"] = "all"
     transition_color: str = Field(default="#F5F0E6", pattern=r"^#[0-9a-fA-F]{6}$")
 
+
 class VisualLayer(BaseModel):
     id: str = Field(pattern=r"^[a-f0-9]{32}$")
-    position: Literal["sticker-story", "sticker-details", "sticker-memories", "sticker-exhibition", "sticker-countdown", "invitation-background", "opening-background", "story-background", "details-background", "memories-background", "exhibition-background", "countdown-background", "footer-background", "hero-background", "hero-foreground", "after-hero", "after-story", "after-details", "before-memories"] = "after-hero"
+    position: Literal[
+        "sticker-story",
+        "sticker-details",
+        "sticker-memories",
+        "sticker-exhibition",
+        "sticker-countdown",
+        "invitation-background",
+        "opening-background",
+        "story-background",
+        "details-background",
+        "memories-background",
+        "exhibition-background",
+        "countdown-background",
+        "footer-background",
+        "hero-background",
+        "hero-foreground",
+        "after-hero",
+        "after-story",
+        "after-details",
+        "before-memories",
+    ] = "after-hero"
     background_fit: Literal["cover", "contain", "repeat"] = "cover"
-    placement: Literal["custom", "top-left", "top-center", "top-right", "center-left", "center", "center-right", "bottom-left", "bottom-center", "bottom-right"] = "custom"
+    placement: Literal[
+        "custom",
+        "top-left",
+        "top-center",
+        "top-right",
+        "center-left",
+        "center",
+        "center-right",
+        "bottom-left",
+        "bottom-center",
+        "bottom-right",
+    ] = "custom"
     frame: Literal["none", "arch", "oval", "polaroid", "gold", "baroque"] = "none"
-    motion: Literal["none", "grow", "shrink", "sway", "parallax", "slide-right", "slide-left", "across-right", "across-left", "unfold-right", "unfold-left", "spin", "spin-away", "fade-away"] = "none"
+    motion: Literal[
+        "none",
+        "grow",
+        "shrink",
+        "sway",
+        "parallax",
+        "slide-right",
+        "slide-left",
+        "across-right",
+        "across-left",
+        "unfold-right",
+        "unfold-left",
+        "spin",
+        "spin-away",
+        "fade-away",
+    ] = "none"
     width: int = Field(default=70, ge=5, le=100)
     x: int = Field(default=50, ge=0, le=100)
     y: int = Field(default=75, ge=0, le=100)
     caption: str = Field(default="", max_length=255)
+
 
 class VisualLayerPublic(VisualLayer):
     src: str

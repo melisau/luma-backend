@@ -1,4 +1,5 @@
 """Owner event management: list, create, update and delete events."""
+
 import logging
 
 
@@ -29,11 +30,7 @@ def admin_list_events(
     db: Session = Depends(get_db),
     admin: AdminUser = Depends(get_current_admin),
 ):
-    owned = (
-        db.query(Event)
-        .filter(Event.admin_id == admin.id)
-        .all()
-    )
+    owned = db.query(Event).filter(Event.admin_id == admin.id).all()
     memberships = (
         db.query(EventMember)
         .options(joinedload(EventMember.event))

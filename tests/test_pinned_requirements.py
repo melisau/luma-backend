@@ -1,4 +1,5 @@
 """Every runtime dependency is pinned, so a rebuild cannot pull in a breaking release."""
+
 from pathlib import Path
 
 REQUIREMENTS = Path(__file__).resolve().parents[1] / "requirements.txt"
@@ -12,7 +13,11 @@ def _entries():
 
 
 def test_every_dependency_has_an_exact_version():
-    loose = [entry for entry in _entries() if "==" not in entry or any(op in entry for op in (">", "<", "~", "!", ","))]
+    loose = [
+        entry
+        for entry in _entries()
+        if "==" not in entry or any(op in entry for op in (">", "<", "~", "!", ","))
+    ]
     assert not loose, f"pin these with ==: {loose}"
 
 

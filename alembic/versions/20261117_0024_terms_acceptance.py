@@ -1,4 +1,5 @@
 """Record when and which version of the terms of use an owner accepted at sign-up."""
+
 from alembic import op
 import sqlalchemy as sa
 

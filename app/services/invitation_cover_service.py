@@ -25,7 +25,9 @@ class InvitationCoverService:
         if not raw:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Boş dosya.")
         if len(raw) > 3 * 1024 * 1024:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Kapak görseli en fazla 3 MB olabilir.")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Kapak görseli en fazla 3 MB olabilir."
+            )
 
         try:
             image = Image.open(BytesIO(raw))

@@ -42,6 +42,7 @@ def upload_qr(
     if guest_access.is_personal(event):
         # Only the owner and their team (preview cookie from the panel) get the key, not guests.
         from app.api.event_access import _owner_preview_valid
+
         if not _owner_preview_valid(request, event):
             raise HTTPException(status_code=404, detail="Etkinlik bulunamadı.")
         upload_key = guest_access.ensure_upload_key(db, event)

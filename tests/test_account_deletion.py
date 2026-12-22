@@ -37,12 +37,24 @@ def _setup_account_with_data(client, admin_headers):
     )
     assert upload.status_code == 200
     # A saved contact and a pending password-reset link.
-    assert client.post("/api/admin/contacts", headers=admin_headers, json={"name": "Ayşe", "email": "ayse@test.com"}).status_code == 201
-    assert client.post("/api/admin/password-reset/request", json={"email": "admin@test.com"}).status_code == 202
+    assert (
+        client.post(
+            "/api/admin/contacts", headers=admin_headers, json={"name": "Ayşe", "email": "ayse@test.com"}
+        ).status_code
+        == 201
+    )
+    assert (
+        client.post("/api/admin/password-reset/request", json={"email": "admin@test.com"}).status_code == 202
+    )
     # Someone else's event where this account is a team member.
-    other = client.post("/api/admin/register", json={"accept_terms": True, "email": "other@test.com", "password": "otherpassword123"})
+    other = client.post(
+        "/api/admin/register",
+        json={"accept_terms": True, "email": "other@test.com", "password": "otherpassword123"},
+    )
     other_headers = {"Authorization": f"Bearer {other.json()['access_token']}"}
-    other_event = client.post("/api/admin/events", headers=other_headers, json={"name": "Başkasının etkinliği"}).json()
+    other_event = client.post(
+        "/api/admin/events", headers=other_headers, json={"name": "Başkasının etkinliği"}
+    ).json()
     other_token = other_event["private_token"]
     member = client.post(
         f"/api/admin/events/{other_token}/members",
@@ -54,7 +66,9 @@ def _setup_account_with_data(client, admin_headers):
 
 
 def test_wrong_password_deletes_nothing(client, admin_headers):
-    response = client.request("DELETE", "/api/admin/me", headers=admin_headers, json={"password": "wrong-password"})
+    response = client.request(
+        "DELETE", "/api/admin/me", headers=admin_headers, json={"password": "wrong-password"}
+    )
     assert response.status_code == 400
     assert _count(AdminUser, email="admin@test.com") == 1
     assert _count(Event, private_token=TOKEN) == 1
@@ -78,9 +92,13 @@ def test_delete_account_removes_everything_it_owns(client, admin_headers, monkey
     assert _count(Photo) == 1
 
     sent = []
-    monkeypatch.setattr(accounts_api, "send_email", lambda to, subject, body: sent.append((to, subject)) or True)
+    monkeypatch.setattr(
+        accounts_api, "send_email", lambda to, subject, body: sent.append((to, subject)) or True
+    )
 
-    response = client.request("DELETE", "/api/admin/me", headers=admin_headers, json={"password": "testpassword123"})
+    response = client.request(
+        "DELETE", "/api/admin/me", headers=admin_headers, json={"password": "testpassword123"}
+    )
     assert response.status_code == 204
 
     assert _count(AdminUser, id=admin_id) == 0
@@ -98,11 +116,24 @@ def test_delete_account_removes_everything_it_owns(client, admin_headers, monkey
 
     # The old session and password no longer work; a confirmation email went out.
     assert client.get("/api/admin/me", headers=admin_headers).status_code == 401
-    assert client.post("/api/admin/login", json={"email": "admin@test.com", "password": "testpassword123"}).status_code == 401
+    assert (
+        client.post(
+            "/api/admin/login", json={"email": "admin@test.com", "password": "testpassword123"}
+        ).status_code
+        == 401
+    )
     assert sent == [("admin@test.com", "Liora hesabınız silindi")]
 
 
 def test_deleted_email_can_register_again(client, admin_headers):
-    assert client.request("DELETE", "/api/admin/me", headers=admin_headers, json={"password": "testpassword123"}).status_code == 204
-    again = client.post("/api/admin/register", json={"accept_terms": True, "email": "admin@test.com", "password": "newpassword123"})
+    assert (
+        client.request(
+            "DELETE", "/api/admin/me", headers=admin_headers, json={"password": "testpassword123"}
+        ).status_code
+        == 204
+    )
+    again = client.post(
+        "/api/admin/register",
+        json={"accept_terms": True, "email": "admin@test.com", "password": "newpassword123"},
+    )
     assert again.status_code == 201
