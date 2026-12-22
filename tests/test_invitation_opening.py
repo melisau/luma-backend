@@ -20,7 +20,7 @@ def test_opening_style_persists(client, admin_headers):
 
 def test_every_opening_theme_persists(client, admin_headers):
     url = f"/api/admin/events/{TOKEN}/invitation"
-    for style in ("arch_doors", "satin_curtain", "postage_stamp"):
+    for style in ("arch_doors", "satin_curtain", "postage_stamp", "event_badge"):
         assert client.patch(url, headers=admin_headers, json={"opening_style": style}).status_code == 200
         assert client.get(f"/api/events/{TOKEN}/invitation").json()["opening_style"] == style
 
