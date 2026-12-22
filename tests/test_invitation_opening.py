@@ -47,6 +47,18 @@ def test_ready_made_stickers_are_off_until_chosen(client, admin_headers):
     assert client.patch(url, headers=admin_headers, json=wrong).status_code == 422
 
 
+def test_birthday_age_and_car_are_kept(client, admin_headers):
+    url = f"/api/admin/events/{TOKEN}/invitation"
+    stored = client.patch(url, headers=admin_headers, json={"presentation": {"look": "yaris-mavi"}}).json()
+    assert (stored["presentation"]["age"], stored["presentation"]["car"]) == (None, "racer")
+    chosen = {"presentation": {"look": "yaris-mavi", "age": 7, "car": "jeep"}}
+    assert client.patch(url, headers=admin_headers, json=chosen).status_code == 200
+    public = client.get(f"/api/events/{TOKEN}/invitation").json()["presentation"]
+    assert (public["age"], public["car"]) == (7, "jeep")
+    for wrong in ({"age": 0}, {"age": 121}, {"car": "tank"}):
+        assert client.patch(url, headers=admin_headers, json={"presentation": wrong}).status_code == 422
+
+
 def test_envelope_appearance_persists_and_validates(client, admin_headers):
     url = f"/api/admin/events/{TOKEN}/invitation"
     appearance = {

@@ -51,6 +51,10 @@ class InvitationPresentation(BaseModel):
     look: str = Field(default="", max_length=40)
     # Whether the ready-made stickers of that look are shown.
     stickers: Literal["none", "look"] = "none"
+    # The age shown by candles, balloons and the race car; None = read from the event's name.
+    age: int | None = Field(default=None, ge=1, le=120)
+    # Which car drives down the race invitation.
+    car: Literal["racer", "city", "sport", "jeep"] = "racer"
     editor_saved: bool = False
     appearance_confirmed: bool = False
     colors_confirmed: bool = False
@@ -99,6 +103,8 @@ class VisualLayer(BaseModel):
         "after-story",
         "after-details",
         "before-memories",
+        # The owner's photo in the gate at the end of the paper castle.
+        "scene-portrait",
     ] = "after-hero"
     background_fit: Literal["cover", "contain", "repeat"] = "cover"
     placement: Literal[
