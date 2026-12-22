@@ -25,8 +25,8 @@ Palette = dict[PaletteKey, Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]]
 EventType = Literal[
     "wedding", "engagement", "nikah", "henna", "circumcision", "birthday", "baby_shower", "corporate", "other"
 ]
-# How the invitation opens; the last three are the scrolling themes.
-OpeningStyle = Literal["classic", "envelope", "arch_doors", "satin_curtain", "postage_stamp"]
+# How the invitation opens; the last four are the scrolling themes.
+OpeningStyle = Literal["classic", "envelope", "arch_doors", "satin_curtain", "postage_stamp", "event_badge"]
 FontPair = Literal["classic", "modern", "script", "clean"]
 
 
