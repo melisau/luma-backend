@@ -9,6 +9,7 @@ A link can always be forwarded, so it is not the key on its own:
   e-mail, so a forwarded link is useless to someone without that inbox.
 - The venue QR code carries the event's upload_key: photo upload only, on the event days.
 """
+
 from __future__ import annotations
 
 import base64
@@ -48,6 +49,7 @@ def is_personal(event: Event | None) -> bool:
 
 # --- personal link -----------------------------------------------------------------------------
 
+
 def invite_token(guest: Guest) -> str:
     message = f"invite:{guest.id}:{guest.invite_version or 0}".encode()
     digest = hmac.new(get_settings().secret_key.encode(), message, hashlib.sha256).digest()
@@ -77,6 +79,7 @@ def reset_link(db: Session, guest: Guest) -> None:
 
 # --- device cookie -----------------------------------------------------------------------------
 
+
 def cookie_name(event: Event) -> str:
     return "luma_guest_" + hashlib.sha256(event.id.encode()).hexdigest()[:16]
 
@@ -93,8 +96,15 @@ def bind_device(db: Session, guest: Guest, request: Request, response: Response,
     secret = secrets.token_urlsafe(32)
     db.add(GuestDevice(guest_id=guest.id, secret_hash=_hash(secret)))
     db.commit()
-    response.set_cookie(cookie_name(event), f"{guest.id}.{secret}", max_age=COOKIE_DAYS * 86400, httponly=True,
-                        secure=request.url.scheme == "https", samesite="lax", path="/api")
+    response.set_cookie(
+        cookie_name(event),
+        f"{guest.id}.{secret}",
+        max_age=COOKIE_DAYS * 86400,
+        httponly=True,
+        secure=request.url.scheme == "https",
+        samesite="lax",
+        path="/api",
+    )
 
 
 def device_guest(db: Session, event: Event, request: Request) -> Guest | None:
@@ -120,6 +130,7 @@ def device_guest(db: Session, event: Event, request: Request) -> Guest | None:
 
 # --- e-mail code for a further device ---------------------------------------------------------
 
+
 def email_hint(email: str) -> str:
     local, _, domain = email.partition("@")
     name, _, tld = domain.rpartition(".")
@@ -131,22 +142,34 @@ def email_hint(email: str) -> str:
 def send_code(db: Session, event: Event, guest: Guest) -> None:
     now = utc_now()
     sent = _aware(guest.access_code_sent_at)
-    if sent and (now - sent).total_seconds() < CODE_RESEND_SECONDS and _aware(guest.access_code_expires_at) and _aware(guest.access_code_expires_at) > now:
+    if (
+        sent
+        and (now - sent).total_seconds() < CODE_RESEND_SECONDS
+        and _aware(guest.access_code_expires_at)
+        and _aware(guest.access_code_expires_at) > now
+    ):
         return  # a fresh code is already on its way
     code = f"{secrets.randbelow(1_000_000):06d}"
-    guest.access_code_hash = hmac.new(get_settings().secret_key.encode(), f"code:{guest.id}:{code}".encode(), hashlib.sha256).hexdigest()
+    guest.access_code_hash = hmac.new(
+        get_settings().secret_key.encode(), f"code:{guest.id}:{code}".encode(), hashlib.sha256
+    ).hexdigest()
     guest.access_code_expires_at = now + timedelta(minutes=CODE_MINUTES)
     guest.access_code_attempts = 0
     guest.access_code_sent_at = now
     db.commit()
     from app.services.email_service import send_email
+
     try:
-        send_email(guest.email, f"{event.name}: davetiye kodunuz",
-                   f"Davetiyenizi yeni bir cihazda açmak için kodunuz: {code}\n"
-                   f"Kod {CODE_MINUTES} dakika geçerlidir. Bu isteği siz yapmadıysanız bu e-postayı yok sayın; "
-                   "davetiyeniz başkasına açılmaz.")
+        send_email(
+            guest.email,
+            f"{event.name}: davetiye kodunuz",
+            f"Davetiyenizi yeni bir cihazda açmak için kodunuz: {code}\n"
+            f"Kod {CODE_MINUTES} dakika geçerlidir. Bu isteği siz yapmadıysanız bu e-postayı yok sayın; "
+            "davetiyeniz başkasına açılmaz.",
+        )
     except Exception:
         import logging
+
         logging.getLogger(__name__).exception("Invitation code email failed")
 
 
@@ -156,7 +179,9 @@ def check_code(db: Session, guest: Guest, code: str) -> bool:
         return False
     if (guest.access_code_attempts or 0) >= CODE_MAX_ATTEMPTS:
         return False
-    expected = hmac.new(get_settings().secret_key.encode(), f"code:{guest.id}:{(code or '').strip()}".encode(), hashlib.sha256).hexdigest()
+    expected = hmac.new(
+        get_settings().secret_key.encode(), f"code:{guest.id}:{(code or '').strip()}".encode(), hashlib.sha256
+    ).hexdigest()
     if not hmac.compare_digest(expected, guest.access_code_hash):
         guest.access_code_attempts = (guest.access_code_attempts or 0) + 1
         db.commit()
@@ -169,6 +194,7 @@ def check_code(db: Session, guest: Guest, code: str) -> bool:
 
 
 # --- venue QR upload key -----------------------------------------------------------------------
+
 
 def ensure_upload_key(db: Session, event: Event) -> str:
     if not event.upload_key:
@@ -184,9 +210,14 @@ def upload_key_valid(event: Event, key: str | None) -> bool:
     if date is None:
         return True
     now = utc_now()
-    return date - timedelta(days=UPLOAD_KEY_DAYS_BEFORE) <= now <= date + timedelta(days=UPLOAD_KEY_DAYS_AFTER)
+    return (
+        date - timedelta(days=UPLOAD_KEY_DAYS_BEFORE) <= now <= date + timedelta(days=UPLOAD_KEY_DAYS_AFTER)
+    )
 
 
 def personal_link_required() -> HTTPException:
-    return HTTPException(status_code=401, detail="Bu davetiye kişiye özeldir. Lütfen size gönderilen kişisel bağlantıyı kullanın.",
-                         headers={"X-Luma-Access": "personal"})
+    return HTTPException(
+        status_code=401,
+        detail="Bu davetiye kişiye özeldir. Lütfen size gönderilen kişisel bağlantıyı kullanın.",
+        headers={"X-Luma-Access": "personal"},
+    )

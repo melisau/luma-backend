@@ -1,4 +1,5 @@
 """Personal invitation links bound to guests' devices."""
+
 from alembic import op
 import sqlalchemy as sa
 
@@ -14,9 +15,15 @@ EVENT_COLUMNS = {
 GUEST_COLUMNS = {
     "invite_version": lambda: sa.Column("invite_version", sa.Integer(), nullable=False, server_default="0"),
     "access_code_hash": lambda: sa.Column("access_code_hash", sa.String(64), nullable=True),
-    "access_code_expires_at": lambda: sa.Column("access_code_expires_at", sa.DateTime(timezone=True), nullable=True),
-    "access_code_attempts": lambda: sa.Column("access_code_attempts", sa.Integer(), nullable=False, server_default="0"),
-    "access_code_sent_at": lambda: sa.Column("access_code_sent_at", sa.DateTime(timezone=True), nullable=True),
+    "access_code_expires_at": lambda: sa.Column(
+        "access_code_expires_at", sa.DateTime(timezone=True), nullable=True
+    ),
+    "access_code_attempts": lambda: sa.Column(
+        "access_code_attempts", sa.Integer(), nullable=False, server_default="0"
+    ),
+    "access_code_sent_at": lambda: sa.Column(
+        "access_code_sent_at", sa.DateTime(timezone=True), nullable=True
+    ),
 }
 
 
@@ -37,7 +44,13 @@ def upgrade():
         op.create_table(
             "guest_devices",
             sa.Column("id", sa.String(36), primary_key=True),
-            sa.Column("guest_id", sa.String(36), sa.ForeignKey("guests.id", ondelete="CASCADE"), nullable=False, index=True),
+            sa.Column(
+                "guest_id",
+                sa.String(36),
+                sa.ForeignKey("guests.id", ondelete="CASCADE"),
+                nullable=False,
+                index=True,
+            ),
             sa.Column("secret_hash", sa.String(64), nullable=False, unique=True),
             sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
             sa.Column("last_seen_at", sa.DateTime(timezone=True), nullable=False),

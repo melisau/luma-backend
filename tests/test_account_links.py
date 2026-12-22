@@ -1,4 +1,5 @@
 """E-mailed verification and reset links must open app.html, which handles them."""
+
 import re
 
 import pytest
@@ -8,6 +9,7 @@ import pytest
 def outbox(monkeypatch):
     sent = []
     import app.api.accounts as accounts
+
     monkeypatch.setattr(accounts, "send_email", lambda to, subject, body: sent.append((to, subject, body)))
     return sent
 
@@ -17,7 +19,10 @@ def _link(body):
 
 
 def test_verification_link_opens_the_app(client, outbox):
-    response = client.post("/api/admin/register", json={"email": "yeni@test.com", "password": "testpassword123", "accept_terms": True})
+    response = client.post(
+        "/api/admin/register",
+        json={"email": "yeni@test.com", "password": "testpassword123", "accept_terms": True},
+    )
     assert response.status_code == 201
     link = _link(outbox[-1][2])
     assert "/app.html?verify_token=" in link

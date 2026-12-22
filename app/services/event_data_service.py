@@ -5,7 +5,16 @@ import secrets
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session, selectinload
 
-from app.db.models import Contact, Event, Guest, GuestSource, GuestbookMessage, GuestStatus, MessageStatus, utc_now
+from app.db.models import (
+    Contact,
+    Event,
+    Guest,
+    GuestSource,
+    GuestbookMessage,
+    GuestStatus,
+    MessageStatus,
+    utc_now,
+)
 from app.schemas.guest import GuestCreateAdmin, GuestUpdateAdmin, RsvpSubmit
 from app.schemas.invitation import InvitationUpdateAdmin
 from app.services.activity_service import record_activity
@@ -41,13 +50,11 @@ def list_guests(db: Session, event: Event) -> list[Guest]:
 
 def create_guest_admin(db: Session, event: Event, payload: GuestCreateAdmin) -> Guest:
     email = normalize_email(payload.email)
-    existing = (
-        db.query(Guest)
-        .filter(Guest.event_id == event.id, Guest.email == email)
-        .one_or_none()
-    )
+    existing = db.query(Guest).filter(Guest.event_id == event.id, Guest.email == email).one_or_none()
     if existing:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Bu e-posta zaten misafir listesinde.")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Bu e-posta zaten misafir listesinde."
+        )
     guest = Guest(
         event_id=event.id,
         name=payload.name.strip(),
@@ -80,7 +87,9 @@ def update_guest_admin(db: Session, event: Event, guest_id: str, payload: GuestU
             .one_or_none()
         )
         if conflict:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Bu e-posta zaten misafir listesinde.")
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail="Bu e-posta zaten misafir listesinde."
+            )
         guest.email = email
     if payload.name is not None:
         guest.name = payload.name.strip()
@@ -88,7 +97,10 @@ def update_guest_admin(db: Session, event: Event, guest_id: str, payload: GuestU
         guest.status = payload.status
     if payload.people is not None:
         guest.people = payload.people
-    if payload.dietary_requirements is not None and payload.dietary_requirements != guest.dietary_requirements:
+    if (
+        payload.dietary_requirements is not None
+        and payload.dietary_requirements != guest.dietary_requirements
+    ):
         guest.dietary_requirements = payload.dietary_requirements
         # Planner-entered dietary info is the planner's responsibility (data controller); any earlier
         # guest consent covered only the text the guest wrote, so it no longer applies.
@@ -109,27 +121,40 @@ def delete_guest_admin(db: Session, event: Event, guest_id: str) -> None:
     db.commit()
 
 
-def submit_rsvp(db: Session, event: Event, payload: RsvpSubmit, link_guest: Guest | None = None) -> tuple[Guest, str, bool]:
+def submit_rsvp(
+    db: Session, event: Event, payload: RsvpSubmit, link_guest: Guest | None = None
+) -> tuple[Guest, str, bool]:
     """link_guest: in personal-link mode, the guest whose device opened the invitation. Their own
     record is updated (the e-mail stays the invited one) and nobody else can be created."""
     if not event.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Bu etkinlik artık aktif değil.")
     email = normalize_email(payload.email)
-    guest = (
-        db.query(Guest)
-        .filter(Guest.event_id == event.id, Guest.email == email)
-        .one_or_none()
-    )
+    guest = db.query(Guest).filter(Guest.event_id == event.id, Guest.email == email).one_or_none()
     edit_token = payload.edit_token
     if link_guest is not None:
         guest, edit_token = link_guest, ""
     elif (event.invite_mode or "open") == "personal":
-        raise HTTPException(status_code=403, detail="Bu davetiye kişiye özeldir. Yanıtınızı size gönderilen kişisel bağlantıdan verin.")
+        raise HTTPException(
+            status_code=403,
+            detail="Bu davetiye kişiye özeldir. Yanıtınızı size gönderilen kişisel bağlantıdan verin.",
+        )
     elif guest:
-        if not edit_token or not guest.rsvp_token_hash or not secrets.compare_digest(guest.rsvp_token_hash, hashlib.sha256(edit_token.encode()).hexdigest()):
-            raise HTTPException(status_code=403, detail="Bu yanıt için kişisel RSVP bağlantınızı kullanın veya etkinlik sahibinden yeni bağlantı isteyin.")
+        if (
+            not edit_token
+            or not guest.rsvp_token_hash
+            or not secrets.compare_digest(
+                guest.rsvp_token_hash, hashlib.sha256(edit_token.encode()).hexdigest()
+            )
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail="Bu yanıt için kişisel RSVP bağlantınızı kullanın veya etkinlik sahibinden yeni bağlantı isteyin.",
+            )
     elif edit_token:
-        raise HTTPException(status_code=403, detail="Kişisel bağlantı bu e-posta ile eşleşmiyor. Davet edilen e-posta adresini kullanın.")
+        raise HTTPException(
+            status_code=403,
+            detail="Kişisel bağlantı bu e-posta ile eşleşmiyor. Davet edilen e-posta adresini kullanın.",
+        )
     else:
         edit_token = secrets.token_urlsafe(32)
     now = utc_now()
@@ -167,7 +192,9 @@ def submit_rsvp(db: Session, event: Event, payload: RsvpSubmit, link_guest: Gues
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=409, detail="Bu e-posta için yanıt kaydedilmiş. Kişisel bağlantınızı kullanın.") from None
+        raise HTTPException(
+            status_code=409, detail="Bu e-posta için yanıt kaydedilmiş. Kişisel bağlantınızı kullanın."
+        ) from None
     db.refresh(guest)
     status_label = STATUS_LABELS.get(payload.status, payload.status)
     if created:
@@ -187,6 +214,7 @@ def list_messages(db: Session, event: Event, *, approved_only: bool = False) -> 
 
 def create_message(db: Session, event: Event, name: str, message: str) -> GuestbookMessage:
     from app.services.memory_retention import memories_expired
+
     db.refresh(event, with_for_update=True)
     if memories_expired(event):
         raise HTTPException(status_code=410, detail="Anı saklama süresi doldu.")
@@ -254,8 +282,14 @@ def invitation_to_public(
     from app.schemas.invitation import InvitationPublic
 
     return InvitationPublic(
-        presentation={**(event.presentation or {}), "editor_saved": bool((event.presentation or {}).get("editor_saved", bool(event.presentation)))},
-        visual_layers=[{**layer, "src": f"/api/events/{event.private_token}/visual-assets/{layer['id']}"} for layer in (event.visual_layers or [])],
+        presentation={
+            **(event.presentation or {}),
+            "editor_saved": bool((event.presentation or {}).get("editor_saved", bool(event.presentation))),
+        },
+        visual_layers=[
+            {**layer, "src": f"/api/events/{event.private_token}/visual-assets/{layer['id']}"}
+            for layer in (event.visual_layers or [])
+        ],
         name=event.name,
         slug=event.slug,
         event_date=event.event_date,
@@ -277,7 +311,6 @@ def invitation_to_public(
         transport_notes=event.transport_notes,
         contact_info=event.contact_info,
         schedule=event.schedule,
-
         envelope_color=event.envelope_color,
         seal_color=event.seal_color,
         ribbon_color=event.ribbon_color,
@@ -285,7 +318,6 @@ def invitation_to_public(
         envelope_texture=event.envelope_texture,
         envelope_pattern=event.envelope_pattern,
         seal_motif=event.seal_motif,
-
         cover_url=cover_url,
         music_url=music_url,
         music_filename=event.music_filename,
@@ -298,10 +330,22 @@ def update_invitation_admin(db: Session, event: Event, payload: InvitationUpdate
     if "visual_layers" in data:
         ids = [layer["id"] for layer in data["visual_layers"]]
         if len(ids) != len(set(ids)) or any(asset_id not in (event.visual_assets or []) for asset_id in ids):
-            raise HTTPException(status_code=400, detail="Görsel katmanları bu etkinliğe ait olmalı ve tekrarlanmamalı.")
+            raise HTTPException(
+                status_code=400, detail="Görsel katmanları bu etkinliğe ait olmalı ve tekrarlanmamalı."
+            )
         removed_assets = [asset_id for asset_id in (event.visual_assets or []) if asset_id not in ids]
         event.visual_assets = ids
-    text_fields = {"venue", "city", "tagline", "story_title", "story_text", "guest_note", "signature_text", "memory_title", "memory_text"}
+    text_fields = {
+        "venue",
+        "city",
+        "tagline",
+        "story_title",
+        "story_text",
+        "guest_note",
+        "signature_text",
+        "memory_title",
+        "memory_text",
+    }
     for key, value in data.items():
         if key in text_fields and isinstance(value, str):
             setattr(event, key, value.strip())
@@ -313,6 +357,7 @@ def update_invitation_admin(db: Session, event: Event, payload: InvitationUpdate
     db.refresh(event)
     if removed_assets:
         from app.services.storage import get_storage
+
         for asset_id in removed_assets:
             try:
                 get_storage().delete(f"events/{event.id}/visual-assets/{asset_id}.webp")
@@ -328,9 +373,7 @@ def list_contacts(db: Session, admin_id: str) -> list[Contact]:
 def create_contact(db: Session, admin_id: str, name: str, email: str) -> Contact:
     normalized = normalize_email(email)
     existing = (
-        db.query(Contact)
-        .filter(Contact.admin_id == admin_id, Contact.email == normalized)
-        .one_or_none()
+        db.query(Contact).filter(Contact.admin_id == admin_id, Contact.email == normalized).one_or_none()
     )
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Bu e-posta rehberde zaten kayıtlı.")
@@ -342,11 +385,7 @@ def create_contact(db: Session, admin_id: str, name: str, email: str) -> Contact
 
 
 def delete_contact(db: Session, admin_id: str, contact_id: str) -> None:
-    contact = (
-        db.query(Contact)
-        .filter(Contact.id == contact_id, Contact.admin_id == admin_id)
-        .one_or_none()
-    )
+    contact = db.query(Contact).filter(Contact.id == contact_id, Contact.admin_id == admin_id).one_or_none()
     if not contact:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kişi bulunamadı.")
     db.delete(contact)

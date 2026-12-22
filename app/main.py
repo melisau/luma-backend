@@ -35,7 +35,10 @@ mimetypes.add_type("image/avif", ".avif")
 if get_settings().sentry_dsn:
     try:
         import sentry_sdk
-        sentry_sdk.init(dsn=get_settings().sentry_dsn,environment=get_settings().environment,send_default_pii=False)
+
+        sentry_sdk.init(
+            dsn=get_settings().sentry_dsn, environment=get_settings().environment, send_default_pii=False
+        )
     except ImportError:
         logger.warning("SENTRY_DSN ayarlı ancak sentry-sdk kurulu değil")
 
@@ -152,8 +155,10 @@ def mount_frontend(app: FastAPI, frontend_dir) -> None:
 
     # Legal pages: /gizlilik, /aydinlatma, /kosullar
     for slug in ("gizlilik", "aydinlatma", "kosullar"):
+
         def legal_page(_slug: str = slug):
             return FileResponse(frontend_dir / f"{_slug}.html")
+
         app.add_api_route(f"/{slug}", legal_page, methods=["GET"], include_in_schema=False)
 
     @app.get("/")
@@ -172,32 +177,45 @@ async def lifespan(app: FastAPI):
     init_db()
     if get_settings().environment != "production" and get_settings().bootstrap_admin_enabled:
         seed_database()
+
     async def cleanup_loop():
         from app.services.memory_retention import purge_expired_memories
+
         while True:
             try:
-                result=await run_in_threadpool(purge_expired_memories)
-                if any(result.values()):logger.info('Expired memories removed: %s',result)
-            except Exception:logger.exception('Memory cleanup cycle failed; will retry')
-            await asyncio.sleep(max(60,get_settings().memory_cleanup_interval_seconds))
+                result = await run_in_threadpool(purge_expired_memories)
+                if any(result.values()):
+                    logger.info("Expired memories removed: %s", result)
+            except Exception:
+                logger.exception("Memory cleanup cycle failed; will retry")
+            await asyncio.sleep(max(60, get_settings().memory_cleanup_interval_seconds))
+
     async def reminder_loop():
         from app.services.reminder_service import send_due_reminders
+
         while True:
-            try: await run_in_threadpool(send_due_reminders)
-            except Exception: logger.exception('RSVP reminder cycle failed; will retry')
+            try:
+                await run_in_threadpool(send_due_reminders)
+            except Exception:
+                logger.exception("RSVP reminder cycle failed; will retry")
             await asyncio.sleep(60)
-    task=asyncio.create_task(cleanup_loop()) if get_settings().memory_cleanup_enabled else None
-    reminder_task=asyncio.create_task(reminder_loop())
+
+    task = asyncio.create_task(cleanup_loop()) if get_settings().memory_cleanup_enabled else None
+    reminder_task = asyncio.create_task(reminder_loop())
     try:
         yield
     finally:
         if task:
             task.cancel()
-            try:await task
-            except asyncio.CancelledError:pass
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
         reminder_task.cancel()
-        try: await reminder_task
-        except asyncio.CancelledError: pass
+        try:
+            await reminder_task
+        except asyncio.CancelledError:
+            pass
 
 
 app = FastAPI(title="Liora Planner API", version="0.2.0", lifespan=lifespan)
@@ -226,12 +244,20 @@ if frontend_dir:
 
 @app.middleware("http")
 async def privacy_headers_middleware(request: Request, call_next):
-    request_id=request.headers.get("X-Request-ID") or str(uuid.uuid4());started=time.perf_counter()
+    request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+    started = time.perf_counter()
     response = await call_next(request)
-    response.headers["X-Request-ID"]=request_id
+    response.headers["X-Request-ID"] = request_id
     route = request.scope.get("route")
     safe_route = getattr(route, "path", "[unmatched]")
-    logger.info("request method=%s route=%s status=%s duration_ms=%.1f request_id=%s",request.method,safe_route,response.status_code,(time.perf_counter()-started)*1000,request_id)
+    logger.info(
+        "request method=%s route=%s status=%s duration_ms=%.1f request_id=%s",
+        request.method,
+        safe_route,
+        response.status_code,
+        (time.perf_counter() - started) * 1000,
+        request_id,
+    )
     if request.url.path.startswith(("/e/", "/api/")):
         for key, value in PRIVATE_HEADERS.items():
             response.headers.setdefault(key, value)
@@ -312,7 +338,9 @@ def health():
 def favicon_ico():
     icon = frontend_dir / "assets" / "icons" / "favicon.ico" if frontend_dir else None
     if icon is not None and icon.is_file():
-        return FileResponse(icon, media_type="image/x-icon", headers={"Cache-Control": "public, max-age=604800"})
+        return FileResponse(
+            icon, media_type="image/x-icon", headers={"Cache-Control": "public, max-age=604800"}
+        )
     return Response(status_code=404)
 
 

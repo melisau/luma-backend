@@ -1,4 +1,5 @@
 """Sending personal links over WhatsApp: guest phone, 'sent' time and 'opened' time."""
+
 import csv
 import io
 
@@ -7,15 +8,18 @@ import pytest
 from app.schemas.guest import normalize_phone
 
 
-@pytest.mark.parametrize("raw, expected", [
-    ("0532 123 45 67", "+905321234567"),
-    ("532 123 4567", "+905321234567"),
-    ("+90 (532) 123-45-67", "+905321234567"),
-    ("0049 151 2345678", "+491512345678"),
-    ("+44 7700 900123", "+447700900123"),
-    ("", ""),
-    ("   ", ""),
-])
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        ("0532 123 45 67", "+905321234567"),
+        ("532 123 4567", "+905321234567"),
+        ("+90 (532) 123-45-67", "+905321234567"),
+        ("0049 151 2345678", "+491512345678"),
+        ("+44 7700 900123", "+447700900123"),
+        ("", ""),
+        ("   ", ""),
+    ],
+)
 def test_phone_is_normalized(raw, expected):
     assert normalize_phone(raw) == expected
 
@@ -44,7 +48,10 @@ def test_phone_saved_and_edited(client, admin_headers, event):
     assert guest["phone"] == "+905321234567"
     assert guest["invite_sent_at"] is None and guest["opened_at"] is None
     url = f"/api/admin/events/{event}/guests/{guest['id']}"
-    assert client.patch(url, headers=admin_headers, json={"phone": "+44 7700 900123"}).json()["phone"] == "+447700900123"
+    assert (
+        client.patch(url, headers=admin_headers, json={"phone": "+44 7700 900123"}).json()["phone"]
+        == "+447700900123"
+    )
     assert client.patch(url, headers=admin_headers, json={"phone": "12"}).status_code == 422
     assert client.patch(url, headers=admin_headers, json={"phone": ""}).json()["phone"] == ""
 
@@ -59,11 +66,21 @@ def test_sent_and_opened_are_tracked(client, admin_headers, event):
 
     from fastapi.testclient import TestClient
     from app.main import app
+
     phone = TestClient(app)
-    assert phone.post(f"/api/events/{event}/guest-session", json={"guest_id": guest_id, "token": link_token}).status_code == 200
+    assert (
+        phone.post(
+            f"/api/events/{event}/guest-session", json={"guest_id": guest_id, "token": link_token}
+        ).status_code
+        == 200
+    )
 
     listed = client.get(f"/api/admin/events/{event}/guests", headers=admin_headers).json()
-    row = next(item for item in (listed if isinstance(listed, list) else listed["items"]) if item["id"] == guest["id"])
+    row = next(
+        item
+        for item in (listed if isinstance(listed, list) else listed["items"])
+        if item["id"] == guest["id"]
+    )
     assert row["opened_at"] and row["invite_sent_at"]
 
 
@@ -71,7 +88,12 @@ def test_sent_needs_the_owner(client, admin_headers, event):
     guest = _guest(client, admin_headers, event).json()
     url = f"/api/admin/events/{event}/guests/{guest['id']}/invite-link/sent"
     assert client.post(url).status_code == 401
-    assert client.post(f"/api/admin/events/{event}/guests/nope/invite-link/sent", headers=admin_headers).status_code == 404
+    assert (
+        client.post(
+            f"/api/admin/events/{event}/guests/nope/invite-link/sent", headers=admin_headers
+        ).status_code
+        == 404
+    )
 
 
 def test_csv_has_phone_last(client, admin_headers, event):
@@ -88,6 +110,7 @@ def test_migration_is_idempotent(tmp_path):
     import sqlalchemy as sa
     from alembic.migration import MigrationContext
     from alembic.operations import Operations
+
     path = Path(__file__).parents[1] / "alembic/versions/20261118_0027_guest_phone_invite_sent.py"
     spec = importlib.util.spec_from_file_location("phone_migration", path)
     migration = importlib.util.module_from_spec(spec)
@@ -100,5 +123,7 @@ def test_migration_is_idempotent(tmp_path):
             migration.upgrade()
             migration.upgrade()
         assert connection.execute(sa.text("SELECT phone FROM guests")).scalar_one() == ""
-        assert {"phone", "invite_sent_at"} <= {c["name"] for c in sa.inspect(connection).get_columns("guests")}
+        assert {"phone", "invite_sent_at"} <= {
+            c["name"] for c in sa.inspect(connection).get_columns("guests")
+        }
     engine.dispose()

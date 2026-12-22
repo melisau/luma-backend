@@ -1,6 +1,8 @@
 # Lint for real mistakes (unused imports, undefined names, unused variables).
 # Style rules can be added later, one at a time, with the code they would change.
+# Formatting: `ruff format .` (CI runs `ruff format --check .`).
 target-version = "py312"
+line-length = 110
 
 [lint]
 select = ["F"]

@@ -11,7 +11,11 @@ connect_args = {"check_same_thread": False} if settings.database_url.startswith(
 # threads, each may hold a connection, so the pool must exceed that or pages time out under load
 # (measured with 150 guests uploading). PostgreSQL allows 100. pre_ping drops connections the
 # database closed meanwhile.
-pool_args = {} if ":memory:" in settings.database_url else {"pool_size": 20, "max_overflow": 30, "pool_pre_ping": True}
+pool_args = (
+    {}
+    if ":memory:" in settings.database_url
+    else {"pool_size": 20, "max_overflow": 30, "pool_pre_ping": True}
+)
 engine = create_engine(settings.database_url, connect_args=connect_args, **pool_args)
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)
 
@@ -38,14 +42,12 @@ EVENT_COLUMN_MIGRATIONS: dict[str, str] = {
     "transport_notes": "TEXT NOT NULL DEFAULT ''",
     "contact_info": "TEXT NOT NULL DEFAULT ''",
     "schedule": "TEXT NOT NULL DEFAULT ''",
-
     "envelope_color": "VARCHAR(20) NOT NULL DEFAULT '#e9dcc4'",
     "seal_color": "VARCHAR(20) NOT NULL DEFAULT '#873f43'",
     "paper_color": "VARCHAR(20) NOT NULL DEFAULT '#fffdf7'",
     "envelope_texture": "VARCHAR(20) NOT NULL DEFAULT 'linen'",
     "envelope_pattern": "VARCHAR(20) NOT NULL DEFAULT 'plain'",
     "seal_motif": "VARCHAR(20) NOT NULL DEFAULT 'botanical'",
-
     "opening_style": "VARCHAR(32) NOT NULL DEFAULT 'classic'",
     "event_date": "DATETIME",
     "venue": "VARCHAR(255) DEFAULT ''",

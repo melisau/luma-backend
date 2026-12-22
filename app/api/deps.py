@@ -15,7 +15,6 @@ from app.schemas.photo import (
 from app.services.photo_service import PhotoService
 
 
-
 def get_photo_service() -> PhotoService:
     return PhotoService()
 
@@ -27,9 +26,13 @@ def get_event_by_token(db: Session, event_token: str) -> Event:
     if not event.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Bu etkinlik artık aktif değil.")
     if event.publish_at:
-        publish_at = event.publish_at if event.publish_at.tzinfo else event.publish_at.replace(tzinfo=timezone.utc)
+        publish_at = (
+            event.publish_at if event.publish_at.tzinfo else event.publish_at.replace(tzinfo=timezone.utc)
+        )
         if publish_at > datetime.now(timezone.utc):
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Bu davetiye henüz yayında değil.")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, detail="Bu davetiye henüz yayında değil."
+            )
     return event
 
 

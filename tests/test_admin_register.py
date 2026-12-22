@@ -1,7 +1,8 @@
 def test_admin_register_and_login(client):
     register = client.post(
         "/api/admin/register",
-        json={"accept_terms": True,
+        json={
+            "accept_terms": True,
             "email": "yeni@test.com",
             "password": "testpassword123",
             "display_name": "Yeni Kullanıcı",

@@ -1,4 +1,5 @@
 """Record when a guest gave explicit consent for their dietary information (KVKK m.6)."""
+
 from alembic import op
 import sqlalchemy as sa
 

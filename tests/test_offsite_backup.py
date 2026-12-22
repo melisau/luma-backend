@@ -1,4 +1,5 @@
 """Off-server backup (deploy/offsite.sh) with fake rclone/wget on PATH."""
+
 import os
 import shutil
 import stat
@@ -68,7 +69,7 @@ def test_failure_is_reported_to_sentry(tmp_path):
 
 def test_compose_offsite_service_does_not_block_deploys():
     compose = (ROOT / "deploy" / "compose.vds.yaml").read_text(encoding="utf-8")
-    block = compose[compose.index("  offsite:"):compose.index("\n  storage:")]
+    block = compose[compose.index("  offsite:") : compose.index("\n  storage:")]
     # Optional credentials: a deploy without them must still start every container.
     assert "RCLONE_CONFIG_B2_ACCOUNT: ${B2_ACCOUNT_ID:-}" in block
     assert "RCLONE_CONFIG_B2_KEY: ${B2_APPLICATION_KEY:-}" in block

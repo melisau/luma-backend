@@ -86,11 +86,14 @@ class AdminChangePasswordRequest(BaseModel):
 class AdminDeleteAccountRequest(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
+
 class EmailRequest(BaseModel):
     email: str
 
+
 class AccountTokenConfirm(BaseModel):
     token: str = Field(min_length=20)
+
 
 class PasswordResetConfirm(AccountTokenConfirm):
     new_password: str = Field(min_length=8)

@@ -10,7 +10,12 @@ def _auth_headers(client, email, password):
 def test_admin_event_isolation(client, admin_headers):
     other = client.post(
         "/api/admin/register",
-        json={"accept_terms": True, "email": "diger@test.com", "password": "testpassword123", "display_name": "Diğer Admin"},
+        json={
+            "accept_terms": True,
+            "email": "diger@test.com",
+            "password": "testpassword123",
+            "display_name": "Diğer Admin",
+        },
     )
     assert other.status_code == 201
     other_headers = _auth_headers(client, "diger@test.com", "testpassword123")

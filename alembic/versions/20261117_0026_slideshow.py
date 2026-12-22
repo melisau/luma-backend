@@ -1,4 +1,5 @@
 """Slide show of approved photos, curated by the event owner."""
+
 from alembic import op
 import sqlalchemy as sa
 
@@ -18,6 +19,8 @@ def upgrade():
 
 def downgrade():
     inspector = sa.inspect(op.get_bind())
-    if inspector.has_table("events") and "slideshow" in {column["name"] for column in inspector.get_columns("events")}:
+    if inspector.has_table("events") and "slideshow" in {
+        column["name"] for column in inspector.get_columns("events")
+    }:
         with op.batch_alter_table("events") as batch:
             batch.drop_column("slideshow")

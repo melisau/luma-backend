@@ -12,8 +12,9 @@ from app.core.config import get_settings
 def _too_many(detail: str, retry_after: float) -> HTTPException:
     """429 with a Retry-After hint so clients (the photo uploader) can wait and retry by themselves."""
     seconds = max(1, min(60, int(retry_after + 0.999)))
-    return HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=detail,
-                         headers={"Retry-After": str(seconds)})
+    return HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=detail, headers={"Retry-After": str(seconds)}
+    )
 
 
 def _seconds_until_free(oldest, window_seconds: int) -> float:
@@ -38,27 +39,46 @@ class RateLimiter:
         while bucket and now - bucket[0] > window_seconds:
             bucket.popleft()
         if len(bucket) >= limit:
-            raise _too_many(detail or "Çok fazla yükleme denemesi. Lütfen biraz bekleyin.",
-                            window_seconds - (now - bucket[0]))
+            raise _too_many(
+                detail or "Çok fazla yükleme denemesi. Lütfen biraz bekleyin.",
+                window_seconds - (now - bucket[0]),
+            )
         bucket.append(now)
 
     def _database_check(self, key, limit, window_seconds, detail):
         from sqlalchemy import text
         from app.db import database as db_module
-        db=db_module.SessionLocal()
+
+        db = db_module.SessionLocal()
         try:
             if get_settings().database_url.startswith("postgresql"):
-                lock=int(hashlib.sha256(key.encode()).hexdigest()[:15],16)
-                db.execute(text("SELECT pg_advisory_xact_lock(:lock)"),{"lock":lock})
-            cutoff=datetime.now(timezone.utc)-timedelta(seconds=window_seconds)
-            db.execute(text("DELETE FROM rate_limit_events WHERE created_at < :cutoff"),{"cutoff":cutoff})
-            count=db.execute(text("SELECT COUNT(*) FROM rate_limit_events WHERE bucket_key=:key AND created_at>=:cutoff"),{"key":key,"cutoff":cutoff}).scalar_one()
-            if count>=limit:
-                oldest=db.execute(text("SELECT MIN(created_at) FROM rate_limit_events WHERE bucket_key=:key AND created_at>=:cutoff"),{"key":key,"cutoff":cutoff}).scalar_one()
+                lock = int(hashlib.sha256(key.encode()).hexdigest()[:15], 16)
+                db.execute(text("SELECT pg_advisory_xact_lock(:lock)"), {"lock": lock})
+            cutoff = datetime.now(timezone.utc) - timedelta(seconds=window_seconds)
+            db.execute(text("DELETE FROM rate_limit_events WHERE created_at < :cutoff"), {"cutoff": cutoff})
+            count = db.execute(
+                text("SELECT COUNT(*) FROM rate_limit_events WHERE bucket_key=:key AND created_at>=:cutoff"),
+                {"key": key, "cutoff": cutoff},
+            ).scalar_one()
+            if count >= limit:
+                oldest = db.execute(
+                    text(
+                        "SELECT MIN(created_at) FROM rate_limit_events WHERE bucket_key=:key AND created_at>=:cutoff"
+                    ),
+                    {"key": key, "cutoff": cutoff},
+                ).scalar_one()
                 db.rollback()
-                raise _too_many(detail or "Çok fazla istek. Lütfen biraz bekleyin.", _seconds_until_free(oldest, window_seconds))
-            db.execute(text("INSERT INTO rate_limit_events (id,bucket_key,created_at) VALUES (:id,:key,:now)"),{"id":str(uuid.uuid4()),"key":key,"now":datetime.now(timezone.utc)});db.commit()
-        finally: db.close()
+                raise _too_many(
+                    detail or "Çok fazla istek. Lütfen biraz bekleyin.",
+                    _seconds_until_free(oldest, window_seconds),
+                )
+            db.execute(
+                text("INSERT INTO rate_limit_events (id,bucket_key,created_at) VALUES (:id,:key,:now)"),
+                {"id": str(uuid.uuid4()), "key": key, "now": datetime.now(timezone.utc)},
+            )
+            db.commit()
+        finally:
+            db.close()
 
 
 upload_rate_limiter = RateLimiter()
@@ -75,7 +95,9 @@ def enforce_upload_rate_limit(client_ip: str, event_token: str) -> None:
     ceiling against abuse of one invitation link (MAX_PHOTOS_PER_EVENT still caps the total)."""
     settings = get_settings()
     upload_rate_limiter.check(f"ip:{client_ip}", settings.uploads_per_minute, detail=UPLOAD_BUSY_DETAIL)
-    upload_rate_limiter.check(f"event:{event_token}", settings.event_uploads_per_minute, detail=UPLOAD_BUSY_DETAIL)
+    upload_rate_limiter.check(
+        f"event:{event_token}", settings.event_uploads_per_minute, detail=UPLOAD_BUSY_DETAIL
+    )
 
 
 def enforce_login_rate_limit(client_ip: str) -> None:
@@ -115,8 +137,10 @@ def enforce_message_rate_limit(client_ip: str, event_token: str) -> None:
 
 rsvp_rate_limiter = RateLimiter()
 
+
 def enforce_rsvp_rate_limit(client_ip: str, event_token: str) -> None:
     rsvp_rate_limiter.check(
-        f"rsvp:{event_token}:{client_ip}", get_settings().rsvps_per_minute,
+        f"rsvp:{event_token}:{client_ip}",
+        get_settings().rsvps_per_minute,
         detail="Çok fazla katılım yanıtı gönderildi. Lütfen bir dakika sonra tekrar deneyin.",
     )

@@ -1,4 +1,5 @@
 """Persist RSVP dietary requirements and notes."""
+
 from alembic import op
 import sqlalchemy as sa
 

@@ -1,4 +1,5 @@
 """A crowded wedding: ~200 guests on one venue Wi-Fi share a single IP."""
+
 import pytest
 from fastapi import HTTPException
 

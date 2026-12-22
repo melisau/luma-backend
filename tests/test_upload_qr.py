@@ -19,16 +19,18 @@ def test_upload_qr_is_unique_per_event(client, admin_headers):
     # New events use personal links: the QR (it carries the upload key) is for the owner's panel only.
     assert client.get(f"/api/events/{token_a}/upload-qr").status_code in (401, 404)
     for token in (token_a, token_b):
-        assert client.post(f"/api/admin/events/{token}/access-preview", headers=admin_headers).status_code == 200
+        assert (
+            client.post(f"/api/admin/events/{token}/access-preview", headers=admin_headers).status_code == 200
+        )
     qr_a = client.get(f"/api/events/{token_a}/upload-qr")
     qr_b = client.get(f"/api/events/{token_b}/upload-qr")
     assert qr_a.status_code == 200
     assert qr_b.status_code == 200
     assert qr_a.content != qr_b.content
 
-    assert f'/e/{token_a}/upload' != f'/e/{token_b}/upload'
-    assert 'dugun-a' in qr_a.headers["content-disposition"]
-    assert 'dugun-b' in qr_b.headers["content-disposition"]
+    assert f"/e/{token_a}/upload" != f"/e/{token_b}/upload"
+    assert "dugun-a" in qr_a.headers["content-disposition"]
+    assert "dugun-b" in qr_b.headers["content-disposition"]
 
 
 def test_upload_qr_uses_event_private_token_not_path_alias(client, admin_headers):

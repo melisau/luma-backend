@@ -1,4 +1,5 @@
 """Invalidate administrator sessions after password changes."""
+
 from alembic import op
 import sqlalchemy as sa
 

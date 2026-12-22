@@ -26,15 +26,20 @@ class MemoryCoverService:
             buffer = BytesIO()
             image.save(buffer, "JPEG", quality=88, optimize=True)
         except Exception as exc:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Desteklenmeyen görsel formatı.") from exc
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Desteklenmeyen görsel formatı."
+            ) from exc
         old = event.memory_cover_storage_key
         key = f"events/{event.id}/memory-cover/{uuid.uuid4().hex}.jpg"
         self.storage.put_bytes(key, buffer.getvalue(), "image/jpeg")
         event.memory_cover_storage_key = key
-        db.commit(); db.refresh(event)
+        db.commit()
+        db.refresh(event)
         if old:
-            try: self.storage.delete(old)
-            except Exception: pass
+            try:
+                self.storage.delete(old)
+            except Exception:
+                pass
         return event
 
     def stream(self, event: Event) -> tuple[bytes, str]:
@@ -46,7 +51,10 @@ class MemoryCoverService:
         key = event.memory_cover_storage_key
         if key:
             event.memory_cover_storage_key = None
-            db.commit(); db.refresh(event)
-            try: self.storage.delete(key)
-            except Exception: pass
+            db.commit()
+            db.refresh(event)
+            try:
+                self.storage.delete(key)
+            except Exception:
+                pass
         return event

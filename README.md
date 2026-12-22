@@ -48,7 +48,7 @@ The frontend README has [screenshots and the product overview](https://github.co
 | Files | S3-compatible private storage (SeaweedFS in production), Pillow and pillow-heif |
 | Auth | PyJWT, bcrypt |
 | Hosting | Docker Compose on one server with Caddy for HTTPS, PostgreSQL 16 and SeaweedFS |
-| Quality | 200+ pytest tests and Ruff lint; GitHub Actions runs both, builds the Docker image and smoke-tests the container |
+| Quality | 200+ pytest tests, Ruff lint and Ruff formatting; GitHub Actions runs all three, builds the Docker image and smoke-tests the container |
 
 ```text
 Browser ──HTTPS──> Caddy ──> FastAPI ──> PostgreSQL

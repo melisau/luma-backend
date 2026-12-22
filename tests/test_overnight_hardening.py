@@ -64,8 +64,11 @@ def test_guest_list_does_not_query_per_guest(client, admin_headers):
 
     token = "event-a-token-123456789012345678901234"
     for i in range(15):
-        r = client.post(f"/api/admin/events/{token}/guests", headers=admin_headers,
-                        json={"name": f"G{i}", "email": f"g{i}@example.com", "status": "pending"})
+        r = client.post(
+            f"/api/admin/events/{token}/guests",
+            headers=admin_headers,
+            json={"name": f"G{i}", "email": f"g{i}@example.com", "status": "pending"},
+        )
         assert r.status_code == 201
     statements = []
     listener = lambda *args: statements.append(args[2])

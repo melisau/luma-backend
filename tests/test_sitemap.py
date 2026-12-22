@@ -1,4 +1,5 @@
 """B3: the landing page has a sitemap that robots.txt points to."""
+
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,7 @@ FRONTEND = Path(__file__).parents[2] / "luma-frontend"
 def test_sitemap_and_robots_are_served(monkeypatch):
     from fastapi.testclient import TestClient
     import app.main as main
+
     monkeypatch.setattr(main, "frontend_dir", FRONTEND)
     client = TestClient(main.app)
     sitemap = client.get("/sitemap.xml")
@@ -22,5 +24,6 @@ def test_sitemap_and_robots_are_served(monkeypatch):
 def test_missing_sitemap_is_404(monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
     import app.main as main
+
     monkeypatch.setattr(main, "frontend_dir", tmp_path)
     assert TestClient(main.app).get("/sitemap.xml").status_code == 404

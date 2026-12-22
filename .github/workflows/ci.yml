@@ -24,6 +24,9 @@ jobs:
       - name: Lint
         run: ruff check .
 
+      - name: Check formatting
+        run: ruff format --check .
+
       - name: Run tests
         env:
           ENVIRONMENT: test

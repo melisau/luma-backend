@@ -1,11 +1,17 @@
 """The S3 clients are built once and shared; building them on every request slowed guest pages."""
+
 from app.core.config import get_settings
 from app.services import storage
 
 
 def _use_s3(monkeypatch, bucket="luma"):
-    for key, value in {"STORAGE_BACKEND": "s3", "STORAGE_ENDPOINT": "http://127.0.0.1:9", "STORAGE_BUCKET": bucket,
-                       "STORAGE_ACCESS_KEY_ID": "key", "STORAGE_SECRET_ACCESS_KEY": "secret"}.items():
+    for key, value in {
+        "STORAGE_BACKEND": "s3",
+        "STORAGE_ENDPOINT": "http://127.0.0.1:9",
+        "STORAGE_BUCKET": bucket,
+        "STORAGE_ACCESS_KEY_ID": "key",
+        "STORAGE_SECRET_ACCESS_KEY": "secret",
+    }.items():
         monkeypatch.setenv(key, value)
     get_settings.cache_clear()
 

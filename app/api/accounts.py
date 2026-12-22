@@ -1,4 +1,5 @@
 """Owner accounts: sign-up, sign-in, session refresh, profile, data export, deletion, password and e-mail links."""
+
 import logging
 
 import hashlib
@@ -21,7 +22,9 @@ from app.schemas.photo import (
     AdminLoginRequest,
     AdminLoginResponse,
     AdminRegisterRequest,
-    EmailRequest, AccountTokenConfirm, PasswordResetConfirm,
+    EmailRequest,
+    AccountTokenConfirm,
+    PasswordResetConfirm,
 )
 from app.services.email_service import send_email
 from app.services.event_service import (
@@ -40,16 +43,27 @@ router = APIRouter(tags=["accounts"])
 
 
 def _account_token(db: Session, admin: AdminUser, purpose: str, minutes: int) -> str:
-    raw=secrets.token_urlsafe(32)
-    db.add(AccountToken(admin_id=admin.id,token_hash=hashlib.sha256(raw.encode()).hexdigest(),purpose=purpose,expires_at=datetime.now(timezone.utc)+timedelta(minutes=minutes)))
-    db.commit();return raw
+    raw = secrets.token_urlsafe(32)
+    db.add(
+        AccountToken(
+            admin_id=admin.id,
+            token_hash=hashlib.sha256(raw.encode()).hexdigest(),
+            purpose=purpose,
+            expires_at=datetime.now(timezone.utc) + timedelta(minutes=minutes),
+        )
+    )
+    db.commit()
+    return raw
+
 
 def _app_url() -> str:
     return f"{(get_settings().public_base_url or 'http://localhost:5500').rstrip('/')}/app.html"
 
+
 def _frontend_link(kind: str, token: str) -> str:
     # app.html handles these links; the landing page (/) does not load that code.
     return f"{_app_url()}?{kind}_token={token}"
+
 
 def _consume_token(db: Session, raw: str, purpose: str, *, lock: bool = False) -> AccountToken:
     query = db.query(AccountToken).filter(
@@ -60,15 +74,15 @@ def _consume_token(db: Session, raw: str, purpose: str, *, lock: bool = False) -
     if lock:
         query = query.with_for_update()
     item = query.one_or_none()
-    if not item: raise HTTPException(status_code=400,detail="Bağlantı geçersiz veya daha önce kullanılmış.")
-    expiry=item.expires_at if item.expires_at.tzinfo else item.expires_at.replace(tzinfo=timezone.utc)
-    if expiry<datetime.now(timezone.utc): raise HTTPException(status_code=400,detail="Bağlantının süresi dolmuş.")
+    if not item:
+        raise HTTPException(status_code=400, detail="Bağlantı geçersiz veya daha önce kullanılmış.")
+    expiry = item.expires_at if item.expires_at.tzinfo else item.expires_at.replace(tzinfo=timezone.utc)
+    if expiry < datetime.now(timezone.utc):
+        raise HTTPException(status_code=400, detail="Bağlantının süresi dolmuş.")
     return item
 
 
-REGISTER_CHECK_EMAIL = (
-    "E-posta adresinize bir bağlantı gönderdik. Bağlantıya tıklayıp adresinizi doğruladıktan sonra giriş yapabilirsiniz."
-)
+REGISTER_CHECK_EMAIL = "E-posta adresinize bir bağlantı gönderdik. Bağlantıya tıklayıp adresinizi doğruladıktan sonra giriş yapabilirsiniz."
 
 
 @router.post("/admin/register", response_model=AdminLoginResponse, status_code=status.HTTP_201_CREATED)
@@ -84,28 +98,42 @@ def admin_register(payload: AdminRegisterRequest, request: Request, db: Session 
     enforce_login_rate_limit(client_ip)
     enforce_register_rate_limit(client_ip)
     if not payload.accept_terms:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                            detail="Kayıt için Kullanım Koşulları'nı kabul etmeniz gerekir.")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Kayıt için Kullanım Koşulları'nı kabul etmeniz gerekir.",
+        )
     email = payload.email.strip().lower()
     if not email:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Geçerli bir e-posta adresi girin.")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Geçerli bir e-posta adresi girin."
+        )
     private = get_settings().email_verification_required
     # Hash before the lookup so both branches take about the same time.
     password_hash = hash_password(payload.password)
     existing = db.query(AdminUser).filter(AdminUser.email == email).one_or_none()
     if existing:
         if not private:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Bu e-posta adresi zaten kayıtlı.")
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail="Bu e-posta adresi zaten kayıtlı."
+            )
         try:
-            send_email(existing.email, "Liora: bu e-posta ile zaten hesabınız var",
-                       "Biri (muhtemelen siz) bu e-posta adresiyle Liora'da yeni hesap açmayı denedi. "
-                       f"Hesabınız zaten var; giriş yapabilirsiniz: {_app_url()}\n"
-                       "Şifrenizi hatırlamıyorsanız giriş ekranındaki \"Şifremi unuttum\" bağlantısını kullanın. "
-                       "Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz.")
+            send_email(
+                existing.email,
+                "Liora: bu e-posta ile zaten hesabınız var",
+                "Biri (muhtemelen siz) bu e-posta adresiyle Liora'da yeni hesap açmayı denedi. "
+                f"Hesabınız zaten var; giriş yapabilirsiniz: {_app_url()}\n"
+                'Şifrenizi hatırlamıyorsanız giriş ekranındaki "Şifremi unuttum" bağlantısını kullanın. '
+                "Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz.",
+            )
         except Exception:
             logger.exception("Existing-account email failed")
-        return JSONResponse(status_code=status.HTTP_202_ACCEPTED, content={"status": "check_email", "detail": REGISTER_CHECK_EMAIL})
-    display_name = payload.display_name.strip() if payload.display_name and payload.display_name.strip() else None
+        return JSONResponse(
+            status_code=status.HTTP_202_ACCEPTED,
+            content={"status": "check_email", "detail": REGISTER_CHECK_EMAIL},
+        )
+    display_name = (
+        payload.display_name.strip() if payload.display_name and payload.display_name.strip() else None
+    )
     admin = AdminUser(
         email=email,
         password_hash=password_hash,
@@ -116,11 +144,20 @@ def admin_register(payload: AdminRegisterRequest, request: Request, db: Session 
     db.add(admin)
     db.commit()
     db.refresh(admin)
-    raw=_account_token(db,admin,"verify",24*60)
-    try: send_email(admin.email,"Liora e-posta doğrulama",f"E-posta adresinizi doğrulayın: {_frontend_link('verify',raw)}")
-    except Exception: logger.exception("Verification email failed")
+    raw = _account_token(db, admin, "verify", 24 * 60)
+    try:
+        send_email(
+            admin.email,
+            "Liora e-posta doğrulama",
+            f"E-posta adresinizi doğrulayın: {_frontend_link('verify', raw)}",
+        )
+    except Exception:
+        logger.exception("Verification email failed")
     if private:
-        return JSONResponse(status_code=status.HTTP_202_ACCEPTED, content={"status": "check_email", "detail": REGISTER_CHECK_EMAIL})
+        return JSONResponse(
+            status_code=status.HTTP_202_ACCEPTED,
+            content={"status": "check_email", "detail": REGISTER_CHECK_EMAIL},
+        )
     return AdminLoginResponse(
         access_token=create_admin_token(admin.id, admin.token_version),
         expires_in=get_settings().admin_token_minutes * 60,
@@ -139,10 +176,18 @@ def admin_login(payload: AdminLoginRequest, request: Request, db: Session = Depe
     if get_settings().email_verification_required and admin.email_verified_at is None:
         # Only reached with the right password, so it reveals nothing to a stranger.
         raw = _account_token(db, admin, "verify", 24 * 60)
-        try: send_email(admin.email, "Liora e-posta doğrulama", f"E-posta adresinizi doğrulayın: {_frontend_link('verify', raw)}")
-        except Exception: logger.exception("Verification email failed")
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
-                            detail="Giriş için önce e-posta adresinizi doğrulayın. Yeni bir doğrulama bağlantısı gönderdik.")
+        try:
+            send_email(
+                admin.email,
+                "Liora e-posta doğrulama",
+                f"E-posta adresinizi doğrulayın: {_frontend_link('verify', raw)}",
+            )
+        except Exception:
+            logger.exception("Verification email failed")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Giriş için önce e-posta adresinizi doğrulayın. Yeni bir doğrulama bağlantısı gönderdik.",
+        )
     return AdminLoginResponse(
         access_token=create_admin_token(admin.id, admin.token_version),
         expires_in=get_settings().admin_token_minutes * 60,
@@ -197,7 +242,10 @@ def admin_export_me(db: Session = Depends(get_db), admin: AdminUser = Depends(ge
     return Response(
         content=body,
         media_type="application/json; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "private, no-store"},
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "private, no-store",
+        },
     )
 
 
@@ -254,17 +302,24 @@ def admin_change_password(
 
 
 @router.post("/admin/password-reset/request", status_code=202)
-def request_password_reset(payload: EmailRequest, request: Request, db: Session=Depends(get_db)):
+def request_password_reset(payload: EmailRequest, request: Request, db: Session = Depends(get_db)):
     enforce_login_rate_limit(request.client.host if request.client else "unknown")
-    admin=db.query(AdminUser).filter(AdminUser.email==payload.email.strip().lower()).one_or_none()
+    admin = db.query(AdminUser).filter(AdminUser.email == payload.email.strip().lower()).one_or_none()
     if admin:
-        raw=_account_token(db,admin,"reset",30)
-        try: send_email(admin.email,"Liora parola sıfırlama",f"Parolanızı 30 dakika içinde sıfırlayın: {_frontend_link('reset',raw)}")
-        except Exception: logger.exception("Password reset email failed")
-    return {"detail":"Hesap varsa parola sıfırlama bağlantısı gönderildi."}
+        raw = _account_token(db, admin, "reset", 30)
+        try:
+            send_email(
+                admin.email,
+                "Liora parola sıfırlama",
+                f"Parolanızı 30 dakika içinde sıfırlayın: {_frontend_link('reset', raw)}",
+            )
+        except Exception:
+            logger.exception("Password reset email failed")
+    return {"detail": "Hesap varsa parola sıfırlama bağlantısı gönderildi."}
+
 
 @router.post("/admin/password-reset/confirm")
-def confirm_password_reset(payload: PasswordResetConfirm, db: Session=Depends(get_db)):
+def confirm_password_reset(payload: PasswordResetConfirm, db: Session = Depends(get_db)):
     item = _consume_token(db, payload.token, "reset", lock=True)
     item.admin.password_hash = hash_password(payload.new_password)
     item.admin.token_version += 1
@@ -272,13 +327,25 @@ def confirm_password_reset(payload: PasswordResetConfirm, db: Session=Depends(ge
     db.commit()
     return {"detail": "Parola güncellendi."}
 
+
 @router.post("/admin/email-verification/request", status_code=202)
-def request_email_verification(db: Session=Depends(get_db), admin: AdminUser=Depends(get_current_admin)):
-    raw=_account_token(db,admin,"verify",24*60)
-    try: send_email(admin.email,"Liora e-posta doğrulama",f"E-posta adresinizi doğrulayın: {_frontend_link('verify',raw)}")
-    except Exception: logger.exception("Verification email failed")
-    return {"detail":"Doğrulama bağlantısı gönderildi."}
+def request_email_verification(db: Session = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
+    raw = _account_token(db, admin, "verify", 24 * 60)
+    try:
+        send_email(
+            admin.email,
+            "Liora e-posta doğrulama",
+            f"E-posta adresinizi doğrulayın: {_frontend_link('verify', raw)}",
+        )
+    except Exception:
+        logger.exception("Verification email failed")
+    return {"detail": "Doğrulama bağlantısı gönderildi."}
+
 
 @router.post("/admin/email-verification/confirm")
-def confirm_email_verification(payload: AccountTokenConfirm, db: Session=Depends(get_db)):
-    item=_consume_token(db,payload.token,"verify");item.admin.email_verified_at=datetime.now(timezone.utc);item.used_at=datetime.now(timezone.utc);db.commit();return {"detail":"E-posta doğrulandı."}
+def confirm_email_verification(payload: AccountTokenConfirm, db: Session = Depends(get_db)):
+    item = _consume_token(db, payload.token, "verify")
+    item.admin.email_verified_at = datetime.now(timezone.utc)
+    item.used_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"detail": "E-posta doğrulandı."}

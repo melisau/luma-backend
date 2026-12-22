@@ -1,4 +1,5 @@
 """Slide show: owner-curated, approved photos only (guest uploads appear after approval)."""
+
 import io
 
 from PIL import Image
@@ -13,14 +14,22 @@ def _jpeg(color):
 
 
 def _upload(client, color, name="Misafir"):
-    response = client.post(f"/api/events/{TOKEN}/photos", data={"uploader_name": name, "caption": f"{color} an"},
-                           files={"files": (f"{color}.jpg", _jpeg(color), "image/jpeg")})
+    response = client.post(
+        f"/api/events/{TOKEN}/photos",
+        data={"uploader_name": name, "caption": f"{color} an"},
+        files={"files": (f"{color}.jpg", _jpeg(color), "image/jpeg")},
+    )
     assert response.status_code == 200, response.text
     return response.json()["uploaded"][0]["id"]
 
 
 def _approve(client, admin_headers, photo_id, value="approved"):
-    assert client.patch(f"/api/admin/photos/{photo_id}", headers=admin_headers, json={"status": value}).status_code == 200
+    assert (
+        client.patch(
+            f"/api/admin/photos/{photo_id}", headers=admin_headers, json={"status": value}
+        ).status_code
+        == 200
+    )
 
 
 def _admin(client, admin_headers):
@@ -47,8 +56,16 @@ def test_owner_orders_removes_and_new_approvals_follow(client, admin_headers):
     a, b, c = (_upload(client, color) for color in ("red", "green", "blue"))
     for photo in (a, b):
         _approve(client, admin_headers, photo)
-    saved = client.put(f"/api/admin/events/{TOKEN}/slideshow", headers=admin_headers,
-                       json={"photo_ids": [b, "not-a-photo", c], "transition": "zoom", "seconds": 8, "title": "Elif & Deniz"}).json()
+    saved = client.put(
+        f"/api/admin/events/{TOKEN}/slideshow",
+        headers=admin_headers,
+        json={
+            "photo_ids": [b, "not-a-photo", c],
+            "transition": "zoom",
+            "seconds": 8,
+            "title": "Elif & Deniz",
+        },
+    ).json()
     # c is not approved yet, so it cannot be placed; a was left out, so it is removed.
     assert _ids(saved["slides"]) == [b]
     assert _ids(saved["available"]) == [a]
@@ -76,7 +93,11 @@ def test_player_feed_for_guests_and_owner_screen(client, admin_headers):
     assert [s["id"] for s in feed["slides"]] == [photo]
     assert feed["slides"][0]["uploader_name"] == "Ayşe"
     assert feed["title"] == "Test Event" and feed["transition"] == "fade"
-    client.put(f"/api/admin/events/{TOKEN}/slideshow", headers=admin_headers, json={"show_captions": False, "show_to_guests": False})
+    client.put(
+        f"/api/admin/events/{TOKEN}/slideshow",
+        headers=admin_headers,
+        json={"show_captions": False, "show_to_guests": False},
+    )
     assert client.get(f"/api/events/{TOKEN}/slideshow").status_code == 404
     client.post(f"/api/admin/events/{TOKEN}/access-preview", headers=admin_headers)
     owner_feed = client.get(f"/api/events/{TOKEN}/slideshow").json()
@@ -108,6 +129,7 @@ def test_slideshow_migration_is_idempotent(tmp_path):
     import sqlalchemy as sa
     from alembic.migration import MigrationContext
     from alembic.operations import Operations
+
     path = Path(__file__).parents[1] / "alembic/versions/20261117_0026_slideshow.py"
     spec = importlib.util.spec_from_file_location("slideshow_migration", path)
     migration = importlib.util.module_from_spec(spec)
@@ -127,6 +149,7 @@ def test_migrations_have_a_single_head():
     from pathlib import Path
     from alembic.config import Config
     from alembic.script import ScriptDirectory
+
     root = Path(__file__).parents[1]
     config = Config(str(root / "alembic.ini"))
     config.set_main_option("script_location", str(root / "alembic"))

@@ -5,10 +5,12 @@ from fastapi import HTTPException
 from PIL import Image, ImageOps
 from app.services.storage import get_storage
 
+
 def asset_key(event, asset_id):
     if not re.fullmatch(r"[a-f0-9]{32}", asset_id) or asset_id not in (event.visual_assets or []):
         raise HTTPException(status_code=404, detail="Görsel bulunamadı.")
     return f"events/{event.id}/visual-assets/{asset_id}.webp"
+
 
 def upload_asset(db, event, upload):
     if len(event.visual_assets or []) >= 32:
@@ -27,7 +29,9 @@ def upload_asset(db, event, upload):
     except Exception as exc:
         raise HTTPException(status_code=400, detail="JPG, PNG veya WebP görsel seçin.") from exc
     asset_id = uuid.uuid4().hex
-    get_storage().put_bytes(f"events/{event.id}/visual-assets/{asset_id}.webp", output.getvalue(), "image/webp")
+    get_storage().put_bytes(
+        f"events/{event.id}/visual-assets/{asset_id}.webp", output.getvalue(), "image/webp"
+    )
     event.visual_assets = [*(event.visual_assets or []), asset_id]
     db.commit()
     return {"id": asset_id, "src": f"/api/events/{event.private_token}/visual-assets/{asset_id}"}
