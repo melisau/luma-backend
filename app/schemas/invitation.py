@@ -25,6 +25,8 @@ Palette = dict[PaletteKey, Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]]
 EventType = Literal[
     "wedding", "engagement", "nikah", "henna", "circumcision", "birthday", "baby_shower", "corporate", "other"
 ]
+# How the invitation opens; the last three are the scrolling themes.
+OpeningStyle = Literal["classic", "envelope", "arch_doors", "satin_curtain", "postage_stamp"]
 FontPair = Literal["classic", "modern", "script", "clean"]
 
 
@@ -140,7 +142,7 @@ class InvitationPublic(EventDateModel):
     transport_notes: str = Field(default="", max_length=2000)
     contact_info: str = Field(default="", max_length=1000)
     schedule: str = Field(default="", max_length=3000)
-    opening_style: Literal["classic", "envelope"] = "classic"
+    opening_style: OpeningStyle = "classic"
     name: str
     slug: str
     event_date: datetime | None = None
@@ -176,7 +178,7 @@ class InvitationUpdateAdmin(EventDateModel):
     transport_notes: str = Field(default="", max_length=2000)
     contact_info: str = Field(default="", max_length=1000)
     schedule: str = Field(default="", max_length=3000)
-    opening_style: Literal["classic", "envelope"] = "classic"
+    opening_style: OpeningStyle = "classic"
     name: str | None = Field(default=None, max_length=255)
     event_date: datetime | None = None
     venue: str | None = None
