@@ -66,6 +66,7 @@ def test_transparent_layers_upload_persist_access_and_cleanup(client, admin_head
         "exhibition-background",
         "countdown-background",
         "footer-background",
+        "scene-portrait",
     ]:
         assert (
             client.patch(
