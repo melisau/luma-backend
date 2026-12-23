@@ -23,9 +23,24 @@ PaletteKey = Literal[
 Palette = dict[PaletteKey, Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]]
 
 EventType = Literal[
-    "wedding", "engagement", "nikah", "henna", "circumcision", "birthday", "baby_shower", "corporate", "other"
+    "wedding",
+    "engagement",
+    "nikah",
+    "henna",
+    "circumcision",
+    "birthday",
+    "baby_shower",
+    "new_year",
+    "halloween",
+    "party",
+    "concert",
+    "travel",
+    "greeting",
+    "corporate",
+    "other",
 ]
-# How the invitation opens; all but the first two are the scrolling themes, the last six are for birthdays.
+# How the invitation opens; all but the first two are the scrolling themes. From birthday_cake to gold_balloons
+# they are for birthdays, the ones after that for parties, trips, concerts, baby showers and greeting cards.
 OpeningStyle = Literal[
     "classic",
     "envelope",
@@ -39,6 +54,14 @@ OpeningStyle = Literal[
     "race_track",
     "forest_party",
     "gold_balloons",
+    "new_year_party",
+    "halloween_night",
+    "space_trip",
+    "baby_balloon",
+    "travel",
+    "disco_party",
+    "concert_stage",
+    "greeting_card",
 ]
 FontPair = Literal["classic", "modern", "script", "clean"]
 
@@ -55,6 +78,8 @@ class InvitationPresentation(BaseModel):
     age: int | None = Field(default=None, ge=1, le=120)
     # Which car drives down the race invitation.
     car: Literal["racer", "city", "sport", "jeep"] = "racer"
+    # Which trip the travel invitation takes the guests on.
+    trip: Literal["ship", "bus", "seaside", "history", "winter"] = "ship"
     editor_saved: bool = False
     appearance_confirmed: bool = False
     colors_confirmed: bool = False

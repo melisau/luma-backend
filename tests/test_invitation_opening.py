@@ -31,6 +31,14 @@ def test_every_opening_theme_persists(client, admin_headers):
         "race_track",
         "forest_party",
         "gold_balloons",
+        "new_year_party",
+        "halloween_night",
+        "space_trip",
+        "baby_balloon",
+        "travel",
+        "disco_party",
+        "concert_stage",
+        "greeting_card",
     ):
         assert client.patch(url, headers=admin_headers, json={"opening_style": style}).status_code == 200
         assert client.get(f"/api/events/{TOKEN}/invitation").json()["opening_style"] == style
@@ -57,6 +65,22 @@ def test_birthday_age_and_car_are_kept(client, admin_headers):
     assert (public["age"], public["car"]) == (7, "jeep")
     for wrong in ({"age": 0}, {"age": 121}, {"car": "tank"}):
         assert client.patch(url, headers=admin_headers, json={"presentation": wrong}).status_code == 422
+
+
+def test_new_kinds_of_event_and_the_trip_are_kept(client, admin_headers):
+    url = f"/api/admin/events/{TOKEN}/invitation"
+    for event_type in ("new_year", "halloween", "party", "concert", "travel", "greeting"):
+        chosen = {"presentation": {"event_type": event_type}}
+        assert client.patch(url, headers=admin_headers, json=chosen).status_code == 200
+        public = client.get(f"/api/events/{TOKEN}/invitation").json()["presentation"]
+        assert (public["event_type"], public["trip"]) == (event_type, "ship")
+    for trip in ("ship", "bus", "seaside", "history", "winter"):
+        chosen = {"presentation": {"event_type": "travel", "trip": trip}}
+        assert client.patch(url, headers=admin_headers, json=chosen).status_code == 200
+        assert client.get(f"/api/events/{TOKEN}/invitation").json()["presentation"]["trip"] == trip
+    assert (
+        client.patch(url, headers=admin_headers, json={"presentation": {"trip": "plane"}}).status_code == 422
+    )
 
 
 def test_envelope_appearance_persists_and_validates(client, admin_headers):
