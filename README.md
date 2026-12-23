@@ -2,12 +2,12 @@
 
 The FastAPI backend of [Liora](https://liora.melisauyar.com): digital invitations, RSVPs, and moderated photos and messages from guests.
 
-**Live site:** [liora.melisauyar.com](https://liora.melisauyar.com) · **Frontend:** [luma-frontend](https://github.com/melisau/luma-frontend)
+**Live site:** [liora.melisauyar.com](https://liora.melisauyar.com) · **Frontend:** [liora-frontend-repo](https://github.com/melisau/liora-frontend-repo)
 
-[![CI](https://github.com/melisau/luma-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/melisau/luma-backend/actions/workflows/ci.yml)
-[![Uptime](https://github.com/melisau/luma-backend/actions/workflows/uptime.yml/badge.svg)](https://github.com/melisau/luma-backend/actions/workflows/uptime.yml)
+[![CI](https://github.com/melisau/liora-backend-repo/actions/workflows/ci.yml/badge.svg)](https://github.com/melisau/liora-backend-repo/actions/workflows/ci.yml)
+[![Uptime](https://github.com/melisau/liora-backend-repo/actions/workflows/uptime.yml/badge.svg)](https://github.com/melisau/liora-backend-repo/actions/workflows/uptime.yml)
 
-The frontend README has [screenshots and the product overview](https://github.com/melisau/luma-frontend#readme).
+The frontend README has [screenshots and the product overview](https://github.com/melisau/liora-frontend-repo#readme).
 
 ## Highlights
 
@@ -77,7 +77,7 @@ cp .env.example .env
 uvicorn app.main:app --reload --port 8000
 ```
 
-The API docs are then at http://127.0.0.1:8000/docs and the health check at http://127.0.0.1:8000/health. To serve the frontend from the same port, clone [luma-frontend](https://github.com/melisau/luma-frontend) next to this folder and run on port 5500 instead, as its README explains.
+The API docs are then at http://127.0.0.1:8000/docs and the health check at http://127.0.0.1:8000/health. To serve the frontend from the same port, clone [liora-frontend-repo](https://github.com/melisau/liora-frontend-repo) into a folder named `luma-frontend` next to this one and run on port 5500 instead, as its README explains.
 
 With Docker:
 
@@ -120,7 +120,7 @@ docs/           Developer guide
 
 ## Name
 
-Liora was called Luma during development. The repository names and some code identifiers still use the old name.
+Liora was called Luma during development. The repositories now carry the new name, but the local folder names and some code identifiers still use the old one.
 
 ## Author
 
