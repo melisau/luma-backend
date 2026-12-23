@@ -38,12 +38,12 @@ ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw --force enable
 
 ## 3. Kodu indir
 
-İki depo yan yana olmalı (`docker-compose.yml` frontend'i `../../luma-frontend` yolundan okur):
+İki depo yan yana olmalı (`docker-compose.yml` frontend'i `../../luma-frontend` yolundan okur). Depoların adı değişti ama klasör adları aynı kaldı, bu yüzden komutların sonundaki klasör adlarını silme:
 
 ```bash
 mkdir -p /opt/luma && cd /opt/luma
-git clone https://github.com/melisau/luma-backend.git
-git clone https://github.com/melisau/luma-frontend.git
+git clone https://github.com/melisau/liora-backend-repo.git luma-backend
+git clone https://github.com/melisau/liora-frontend-repo.git luma-frontend
 ```
 
 ## 4. Ayarları doldur
